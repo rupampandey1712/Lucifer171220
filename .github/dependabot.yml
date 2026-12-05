@@ -1,0 +1,31 @@
+# Keeps dependencies patched. NuGet audit warnings are build errors here, so a new advisory against a pinned
+# package breaks every build (Nov 2026: GHSA-wr8v-9x5q-ggcm took the nightly E2E down for three weeks before
+# anyone noticed). Dependabot opens the fix as a PR instead, grouped so the .NET servicing band moves together.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /StaySphere
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      dotnet-servicing:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*", "System.*"]
+        update-types: [patch]
+      other-patches:
+        update-types: [patch]
+    # Security updates are not limited by the schedule: Dependabot raises them as soon as an advisory is published.
+
+  - package-ecosystem: npm
+    directory: /StaySphere/web/staysphere-web
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        patterns: ["*"]
