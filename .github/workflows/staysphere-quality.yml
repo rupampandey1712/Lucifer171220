@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     defaults: { run: { working-directory: StaySphere } }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Start stack (perf profile)
         run: |
           docker compose -f docker-compose.yml -f docker-compose.perf.yml up -d --build
@@ -27,7 +27,7 @@ jobs:
           docker run --rm --network host -v "$PWD/tests/perf:/perf" \
             -e BASE_URL=http://localhost:5173 -e VUS=${{ inputs.vus || '20' }} -e DURATION=${{ inputs.duration || '1m' }} \
             grafana/k6:0.57.0 run --summary-export /perf/summary.json /perf/browse.js
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: k6-summary, path: StaySphere/tests/perf/summary.json, if-no-files-found: ignore }
 
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Start stack
         working-directory: StaySphere
         run: |
@@ -43,7 +43,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:5173/api/v1/features && exit 0; sleep 5; done
           docker compose logs --tail 200 api; exit 1
       - name: OWASP ZAP baseline (passive scan of the SPA and API through nginx)
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: http://localhost:5173
           rules_file_name: StaySphere/tests/security/zap-rules.tsv
