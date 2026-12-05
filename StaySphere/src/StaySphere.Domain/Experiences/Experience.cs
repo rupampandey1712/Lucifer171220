@@ -45,6 +45,8 @@ public sealed class Experience : AggregateRoot
     public decimal PricePerGuest { get; private set; }
     public string Currency { get; private set; } = "USD";
     public string? ImageUrl { get; private set; }
+    /// <summary>The image is an AI-generated illustration (demo data). Shown with a label.</summary>
+    public bool ImageAiGenerated { get; private set; }
     public ExperienceStatus Status { get; private set; } = ExperienceStatus.Draft;
     public IReadOnlyCollection<ExperienceSlot> Slots => _slots;
 
@@ -74,6 +76,12 @@ public sealed class Experience : AggregateRoot
     }
 
     public void Unlist() => Status = ExperienceStatus.Unlisted;
+
+    public void SetImage(string url, bool aiGenerated)
+    {
+        ImageUrl = url;
+        ImageAiGenerated = aiGenerated;
+    }
 
     /// <summary>Schedules a session. Capacity defaults to the group size; sessions may not overlap (one host, one place).</summary>
     public Result<ExperienceSlot> AddSlot(DateTimeOffset startsAt, int? capacity, DateTimeOffset now)

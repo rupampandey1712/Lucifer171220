@@ -8935,6 +8935,7 @@ export interface components {
             hostName: string;
             /** Format: date-time */
             nextSlotAt?: string | null;
+            imageAiGenerated: boolean;
         };
         "Experiences.ExperienceDetailDto": {
             /** Format: uuid */
@@ -8958,6 +8959,7 @@ export interface components {
             imageUrl?: string | null;
             status: string;
             slots: components["schemas"]["Experiences.ExperienceSlotDto"][];
+            imageAiGenerated: boolean;
         };
         "Experiences.ExperienceSlotDto": {
             /** Format: uuid */
@@ -9312,6 +9314,7 @@ export interface components {
             height: number;
             /** Format: int32 */
             sortOrder: number;
+            aiGenerated: boolean;
         };
         "Properties.PricingRequest": {
             /** Format: double */
@@ -9359,6 +9362,7 @@ export interface components {
             imageUrls: string[];
             /** Format: double */
             distanceKm?: number | null;
+            aiImages: boolean;
         };
         "Properties.PropertyDetailDto": {
             /** Format: uuid */

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { AlertTriangle, CheckCircle2, Info, Loader2, SearchX, Star, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Loader2, SearchX, Sparkles, Star, X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ApiError } from '@/api/client';
 import { useToasts } from '@/lib/toast';
@@ -229,5 +229,15 @@ export function SafeImg(props: React.ImgHTMLAttributes<HTMLImageElement>) {
         if (img.src !== FALLBACK_IMAGE) img.src = FALLBACK_IMAGE;
       }}
     />
+  );
+}
+
+/** Marks AI-generated demo illustrations, so nobody mistakes them for photos of the real place. */
+export function AiImageBadge({ className }: { className?: string }) {
+  return (
+    <span className={clsx('pointer-events-none inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur', className)}
+      title="AI-generated illustration for the demo, not a photo of this place">
+      <Sparkles className="h-3 w-3" aria-hidden /> AI illustration
+    </span>
   );
 }

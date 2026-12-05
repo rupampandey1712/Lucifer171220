@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import type { PropertyCard as Card } from '@/api/types';
 import { humanize, money } from '@/lib/format';
 import { useFavorites } from '@/lib/hooks';
-import { Rating, Skeleton, SafeImg } from './ui';
+import { AiImageBadge, Rating, SafeImg, Skeleton } from './ui';
 
 export function PropertyCard({ property, query, highlighted, onHover }: { property: Card; query?: string; highlighted?: boolean; onHover?: (id: string | null) => void }) {
   const [index, setIndex] = useState(0);
@@ -24,6 +24,7 @@ export function PropertyCard({ property, query, highlighted, onHover }: { proper
         <Link to={href} aria-label={property.title}>
           <SafeImg src={images[index]} alt={`${property.title} — photo ${index + 1}`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         </Link>
+        {property.aiImages && <AiImageBadge className="absolute top-3 left-3" />}
         <button
           type="button"
           onClick={() => toggle(property.id)}

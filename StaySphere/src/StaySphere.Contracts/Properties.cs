@@ -2,7 +2,8 @@ namespace StaySphere.Contracts.Properties;
 
 public sealed record AddressDto(string Line1, string? Line2, string City, string? Region, string? PostalCode, string CountryCode, string Country);
 
-public sealed record ImageDto(Guid Id, string Url, string ThumbnailUrl, int Width, int Height, int SortOrder);
+/// <param name="AiGenerated">An AI-generated illustration (demo data), not a photo of the real place: show it with a label.</param>
+public sealed record ImageDto(Guid Id, string Url, string ThumbnailUrl, int Width, int Height, int SortOrder, bool AiGenerated = false);
 
 public sealed record AmenityDto(string Code, string Name, string Category, string Icon);
 
@@ -20,7 +21,7 @@ public sealed record PropertyDetailDto(
 public sealed record PropertyCardDto(
     Guid Id, string Title, string PropertyType, string RoomType, string City, string Country, double? Latitude, double? Longitude,
     decimal NightlyPrice, string Currency, decimal? TotalPrice, double RatingAverage, int ReviewCount, int MaxGuests, int Bedrooms, int Beds,
-    bool InstantBook, IReadOnlyList<string> ImageUrls, double? DistanceKm);
+    bool InstantBook, IReadOnlyList<string> ImageUrls, double? DistanceKm, bool AiImages = false);
 
 public sealed record CreatePropertyRequest(string PropertyType, string RoomType, string? Title);
 

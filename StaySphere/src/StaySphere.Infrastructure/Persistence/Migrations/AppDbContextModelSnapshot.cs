@@ -17,7 +17,7 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -615,6 +615,9 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("AiGenerated")
+                        .HasColumnType("bit");
+
                     b.Property<string>("BlobKey")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -881,6 +884,9 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("HostId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ImageAiGenerated")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(1000)

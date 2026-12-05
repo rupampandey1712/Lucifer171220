@@ -150,3 +150,17 @@ public interface IIdentityVerificationProvider
     Task<(string SessionId, string Url)> CreateSessionAsync(Guid userId, string returnUrl, CancellationToken cancellationToken);
     Task<IdentitySessionResult> GetSessionAsync(string sessionId, CancellationToken cancellationToken);
 }
+
+/// <param name="Bytes">The encoded image as returned by the model (PNG or JPEG).</param>
+public sealed record GeneratedImage(byte[] Bytes, string MimeType);
+
+/// <summary>
+/// Text-to-image generation (Gemini image models or Imagen). Used only to create demo illustrations: real listings must
+/// show real photos of the place.
+/// </summary>
+public interface ITextToImageGenerator
+{
+    /// <summary>Null when generation is available; otherwise why not (e.g. no API key).</summary>
+    string? DisabledReason { get; }
+    Task<GeneratedImage> GenerateAsync(string prompt, string aspectRatio, CancellationToken cancellationToken);
+}

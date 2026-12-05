@@ -1,7 +1,7 @@
 import { Grid3x3 } from 'lucide-react';
 import { useState } from 'react';
 import type { ImageDto } from '@/api/types';
-import { Modal, SafeImg } from './ui';
+import { AiImageBadge, Modal, SafeImg } from './ui';
 
 export function ImageGallery({ images, title }: { images: ImageDto[]; title: string }) {
   const [open, setOpen] = useState(false);
@@ -15,6 +15,7 @@ export function ImageGallery({ images, title }: { images: ImageDto[]; title: str
             <SafeImg src={img.url} alt={`${title} — photo ${i + 1}`} className="h-full w-full object-cover transition hover:brightness-90" loading={i === 0 ? 'eager' : 'lazy'} />
           </button>
         ))}
+        {images.some((img) => img.aiGenerated) && <AiImageBadge className="absolute top-4 left-4" />}
         <button onClick={() => setOpen(true)} className="btn-secondary absolute right-4 bottom-4 !py-1.5 text-xs shadow">
           <Grid3x3 className="h-4 w-4" /> Show all photos
         </button>
@@ -22,7 +23,10 @@ export function ImageGallery({ images, title }: { images: ImageDto[]; title: str
       <Modal open={open} onClose={() => setOpen(false)} title={`${title} · ${images.length} photos`} wide>
         <div className="grid gap-3 sm:grid-cols-2">
           {images.map((img, i) => (
-            <SafeImg key={img.id} src={img.url} alt={`${title} — photo ${i + 1}`} loading="lazy" className="w-full rounded-xl object-cover" />
+            <div key={img.id} className="relative">
+              <SafeImg src={img.url} alt={`${title} — photo ${i + 1}`} loading="lazy" className="w-full rounded-xl object-cover" />
+              {img.aiGenerated && <AiImageBadge className="absolute top-2 left-2" />}
+            </div>
           ))}
         </div>
       </Modal>

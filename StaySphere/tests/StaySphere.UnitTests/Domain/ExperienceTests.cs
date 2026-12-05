@@ -64,3 +64,22 @@ public sealed class ExperienceTests
         booking.Cancel(slot.StartsAt.AddHours(-25)).Error!.Code.ShouldBe("experience_booking.cancelled");
     }
 }
+
+public sealed class DemoImageCatalogTests
+{
+    [Fact]
+    public void Every_property_type_maps_to_a_group_with_all_five_shots()
+    {
+        var specs = StaySphere.Application.Catalog.DemoImageCatalog.All();
+        specs.Select(s => s.Key).ShouldBeUnique();
+        foreach (var type in Enum.GetValues<StaySphere.Domain.Catalog.PropertyType>())
+        {
+            var group = StaySphere.Application.Catalog.DemoImageCatalog.GroupFor(type);
+            foreach (var shot in new[] { "exterior", "living", "bedroom", "kitchen", "bathroom" })
+                specs.ShouldContain(s => s.Group == group && s.Shot == shot, $"{type} → {group} {shot}");
+        }
+        foreach (var category in Enum.GetValues<ExperienceCategory>())
+            specs.ShouldContain(s => s.Key == StaySphere.Application.Catalog.DemoImageCatalog.ExperienceKey(category));
+        specs.ShouldAllBe(s => s.Prompt.Contains("no text") || s.Prompt.Contains("No people"));
+    }
+}

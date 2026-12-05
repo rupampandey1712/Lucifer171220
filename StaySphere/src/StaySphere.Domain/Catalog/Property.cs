@@ -172,12 +172,28 @@ public sealed class Property : AggregateRoot
 
     public bool HasAmenity(string code) => _amenities.Any(a => a.AmenityCode == code);
 
-    public PropertyImage AddImage(string url, string thumbnailUrl, string? blobKey, int width, int height)
+    public PropertyImage AddImage(string url, string thumbnailUrl, string? blobKey, int width, int height, bool aiGenerated = false)
     {
         var image = new PropertyImage(Id, url, thumbnailUrl, blobKey, width, height,
-            _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1);
+            _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1, aiGenerated);
         _images.Add(image);
         return image;
+    }
+
+    /// <summary>
+    /// Swaps placeholder demo photos for AI-generated illustrations. Only images matching <paramref name="isPlaceholder"/>
+    /// are replaced, so photos a host uploaded are never touched. Returns the number of images replaced.
+    /// </summary>
+    public int ReplacePlaceholderImages(Func<PropertyImage, bool> isPlaceholder,
+        IReadOnlyList<(string Url, string ThumbnailUrl, string BlobKey, int Width, int Height)> illustrations)
+    {
+        var placeholders = _images.Where(isPlaceholder).ToList();
+        if (placeholders.Count == 0 || illustrations.Count == 0) return 0;
+        foreach (var p in placeholders) _images.Remove(p);
+        var order = _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1;
+        foreach (var x in illustrations)
+            _images.Add(new PropertyImage(Id, x.Url, x.ThumbnailUrl, x.BlobKey, x.Width, x.Height, order++, aiGenerated: true));
+        return placeholders.Count;
     }
 
     public Result RemoveImage(Guid imageId)
@@ -271,8 +287,9 @@ public sealed class PropertyImage : Entity
 {
     private PropertyImage() { }
 
-    internal PropertyImage(Guid propertyId, string url, string thumbnailUrl, string? blobKey, int width, int height, int sortOrder)
+    internal PropertyImage(Guid propertyId, string url, string thumbnailUrl, string? blobKey, int width, int height, int sortOrder, bool aiGenerated = false)
     {
+        AiGenerated = aiGenerated;
         PropertyId = propertyId;
         Url = url;
         ThumbnailUrl = thumbnailUrl;
@@ -289,6 +306,8 @@ public sealed class PropertyImage : Entity
     public int Width { get; private set; }
     public int Height { get; private set; }
     public int SortOrder { get; private set; }
+    /// <summary>An AI-generated illustration (demo data), not a photo of the real place. Shown with a label.</summary>
+    public bool AiGenerated { get; private set; }
 
     internal void SetSortOrder(int order) => SortOrder = order;
 }

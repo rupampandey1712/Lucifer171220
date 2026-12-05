@@ -24,10 +24,13 @@ using StaySphere.Application.Abstractions;
 using StaySphere.Infrastructure;
 using StaySphere.Infrastructure.Identity;
 using StaySphere.Infrastructure.Persistence;
+using StaySphere.Api.Commands;
 using StaySphere.Infrastructure.Seeding;
 using StaySphere.Infrastructure.Storage;
 
-var builder = WebApplication.CreateBuilder(args);
+// `generate-demo-images [--force] [--apply]` runs a one-off command instead of the web host (see DemoImagesCommand).
+var command = args is [DemoImagesCommand.Name, ..] ? args[1..] : null;
+var builder = WebApplication.CreateBuilder(command is null ? args : []);
 var config = builder.Configuration;
 
 // ---------- Logging & telemetry ----------
@@ -234,7 +237,9 @@ app.MapHealthChecks("/health", new HealthCheckOptions { ResponseWriter = HealthW
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 await InitializeDatabaseAsync(app);
+if (command is not null) return await DemoImagesCommand.RunAsync(app.Services, command, CancellationToken.None);
 await app.RunAsync();
+return 0;
 
 static async Task InitializeDatabaseAsync(WebApplication app)
 {
@@ -261,7 +266,13 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     }
 
     if (config.GetValue("Database:Seed", false) && !app.Environment.IsProduction())
+    {
         await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync(CancellationToken.None);
+        // If demo illustrations were generated earlier (generate-demo-images), use them instead of the placeholders.
+        var applied = await scope.ServiceProvider.GetRequiredService<StaySphere.Application.Catalog.IDemoImageService>().ApplyAsync(CancellationToken.None);
+        if (applied.Listings + applied.Experiences > 0)
+            logger.LogInformation("Applied AI demo illustrations to {Listings} listings and {Experiences} experiences", applied.Listings, applied.Experiences);
+    }
 }
 
 internal static class HealthWriter

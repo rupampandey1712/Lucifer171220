@@ -3,12 +3,12 @@ namespace StaySphere.Contracts.Experiences;
 public sealed record ExperienceSlotDto(Guid Id, DateTimeOffset StartsAt, int Capacity, int Remaining);
 
 public sealed record ExperienceCardDto(Guid Id, string Title, string Category, string City, string CountryCode, int DurationMinutes,
-    decimal PricePerGuest, string Currency, string? ImageUrl, string HostName, DateTimeOffset? NextSlotAt);
+    decimal PricePerGuest, string Currency, string? ImageUrl, string HostName, DateTimeOffset? NextSlotAt, bool ImageAiGenerated = false);
 
 /// <param name="Status">Draft, Published or Unlisted.</param>
 public sealed record ExperienceDetailDto(Guid Id, Guid HostId, string HostName, string Title, string Description, string Category, string City,
     string CountryCode, string MeetingPoint, int DurationMinutes, int MaxGuests, decimal PricePerGuest, string Currency, string? ImageUrl,
-    string Status, IReadOnlyList<ExperienceSlotDto> Slots);
+    string Status, IReadOnlyList<ExperienceSlotDto> Slots, bool ImageAiGenerated = false);
 
 /// <param name="Category">Food, Culture, Outdoors, Wellness, Art or Nightlife.</param>
 public sealed record CreateExperienceRequest(string Title, string Description, string Category, string City, string CountryCode, string MeetingPoint,

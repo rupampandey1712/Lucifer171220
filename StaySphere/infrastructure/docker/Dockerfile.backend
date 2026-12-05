@@ -25,4 +25,5 @@ COPY --from=build /app .
 RUN mkdir -p /app/.data/media && chown -R app:app /app/.data
 USER app
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "exec dotnet $APP_DLL"]
+# "$@" forwards extra arguments, e.g. `docker compose run --rm api generate-demo-images --apply`.
+ENTRYPOINT ["sh", "-c", "exec dotnet $APP_DLL \"$@\"", "--"]

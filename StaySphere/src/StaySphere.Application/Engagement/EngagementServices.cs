@@ -32,10 +32,11 @@ public sealed class FavoriteService(IAppDbContext db, ICurrentUser currentUser, 
                 p.Id, p.Title, p.PropertyType, p.RoomType, City = p.Address!.City, Country = p.Address.Country, p.Latitude, p.Longitude,
                 p.BasePrice, p.Currency, p.RatingAverage, p.ReviewCount, p.MaxGuests, p.Bedrooms, p.Beds, p.InstantBook,
                 Images = p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).Take(5).ToList(),
+                AiImages = p.Images.Any(i => i.AiGenerated),
             }).ToListAsync(ct);
         return rows.Select(p => new PropertyCardDto(p.Id, p.Title, p.PropertyType.ToString(), p.RoomType.ToString(), p.City, p.Country,
             p.Latitude, p.Longitude, p.BasePrice, p.Currency, null, p.RatingAverage, p.ReviewCount, p.MaxGuests, p.Bedrooms, p.Beds,
-            p.InstantBook, p.Images, null)).ToList();
+            p.InstantBook, p.Images, null, p.AiImages)).ToList();
     }
 
     public async Task<IReadOnlyList<Guid>> ListIdsAsync(CancellationToken ct)

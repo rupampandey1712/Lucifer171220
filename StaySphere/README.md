@@ -107,6 +107,30 @@ EXTERNAL_SERVICES_MODE=Live docker compose up -d api
 docker compose -f docker-compose.yml -f docker-compose.wiremock.yml up -d
 ```
 
+## Better-looking demo photos (Gemini, optional)
+
+The seeded listings start with random placeholder photos (picsum.photos). You can replace them once with AI-generated
+illustrations that match each listing type (apartment, townhouse, villa, cabin, hotel, unique stay; exterior, living
+room, bedroom, kitchen, bathroom) and each experience category:
+
+```bash
+export GEMINI_API_KEY=...            # https://aistudio.google.com/apikey — image models need billing enabled
+docker compose run --rm -e GEMINI_API_KEY api generate-demo-images --apply
+# or, running the API from source:
+dotnet run --project src/StaySphere.Api -- generate-demo-images --apply
+```
+
+- About **60 images, generated once** (a few cents each, so roughly $1–3 in total depending on current pricing). They are
+  stored in Blob Storage (Azurite locally) with a manifest; re-running only generates what's missing (`--force` redoes
+  all), so an interrupted run resumes where it stopped. A fresh seed picks the stored images up automatically.
+- `--apply` swaps them onto the seeded listings and experiences. **Only placeholder photos are replaced**: anything a
+  host uploaded is never touched.
+- Every generated image is marked `aiGenerated` and shown with an **"AI illustration"** label, because guests must not
+  mistake them for photos of a real place. Real listings should always use the host's own photos.
+- Model: `DemoImages:Model` (default `gemini-2.5-flash-image`). Imagen models aren't supported: with an API key the Google
+  Gen AI SDK only offers them through Vertex AI. Model names change often, so check Google's image-generation docs.
+- Without a key the command exits with an explanation and the placeholders stay.
+
 ## Developing locally (hot reload)
 
 **Debugging with breakpoints** (VS Code, Visual Studio or Rider), from the first API call to the last, plus the architecture in simple terms: see **[docs/debugging-guide.md](docs/debugging-guide.md)**.

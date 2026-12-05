@@ -300,7 +300,7 @@ public sealed class PropertyService(
             p.HouseRules, p.CheckInTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
             p.CheckOutTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), p.CancellationPolicy.ToString(),
             p.RatingAverage, p.ReviewCount,
-            p.Images.OrderBy(i => i.SortOrder).Select(i => new ImageDto(i.Id, i.Url, i.ThumbnailUrl, i.Width, i.Height, i.SortOrder)).ToList(),
+            p.Images.OrderBy(i => i.SortOrder).Select(i => new ImageDto(i.Id, i.Url, i.ThumbnailUrl, i.Width, i.Height, i.SortOrder, i.AiGenerated)).ToList(),
             amenities,
             new HostSummaryDto(host.Id, host.DisplayName, host.AvatarUrl, host.CreatedAt, hostStats?.Count ?? 0, Math.Round(hostStats?.Rating ?? 0, 2),
                 host.HostVerification == Domain.Identity.HostVerificationStatus.Verified),

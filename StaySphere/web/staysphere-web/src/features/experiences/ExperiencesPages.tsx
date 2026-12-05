@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, toQuery } from '@/api/client';
 import type { ExperienceBooking, ExperienceCard, ExperienceDetail } from '@/api/types';
-import { EmptyState, ErrorState, PageHeader, SafeImg, Skeleton } from '@/components/ui';
+import { AiImageBadge, EmptyState, ErrorState, PageHeader, SafeImg, Skeleton } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { dateTime, humanize, money } from '@/lib/format';
 import { useSeo } from '@/lib/seo';
@@ -46,7 +46,10 @@ export function ExperiencesPage() {
             {list.data!.map((x) => (
               <Link key={x.id} to={`/experiences/${x.id}`} className="group block">
                 <article>
-                  <SafeImg src={x.imageUrl ?? undefined} alt={x.title} className="aspect-[4/3] w-full rounded-2xl object-cover transition group-hover:opacity-90" />
+                  <div className="relative">
+                    <SafeImg src={x.imageUrl ?? undefined} alt={x.title} className="aspect-[4/3] w-full rounded-2xl object-cover transition group-hover:opacity-90" />
+                    {x.imageAiGenerated && <AiImageBadge className="absolute top-3 left-3" />}
+                  </div>
                   <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{x.category} · {x.city}</p>
                   <h2 className="font-semibold">{x.title}</h2>
                   <p className="text-sm text-slate-600">{duration(x.durationMinutes)} · hosted by {x.hostName}</p>
@@ -103,7 +106,10 @@ export function ExperiencePage() {
           <span className="inline-flex items-center gap-1"><Users className="h-4 w-4" /> Up to {x.maxGuests} guests</span>
           <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" /> {x.meetingPoint}</span>
         </p>
-        <SafeImg src={x.imageUrl ?? undefined} alt={x.title} className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" />
+        <div className="relative mt-6">
+          <SafeImg src={x.imageUrl ?? undefined} alt={x.title} className="aspect-[16/9] w-full rounded-2xl object-cover" />
+          {x.imageAiGenerated && <AiImageBadge className="absolute top-4 left-4" />}
+        </div>
         <h2 className="mt-8 mb-2 text-xl font-semibold">What you'll do</h2>
         <p className="whitespace-pre-line text-slate-700">{x.description}</p>
         <p className="mt-6 text-sm text-slate-500">Hosted by {x.hostName}</p>

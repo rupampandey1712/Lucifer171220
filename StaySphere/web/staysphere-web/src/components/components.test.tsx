@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test/utils';
 const card: Card = {
   id: 'p1', title: 'Sunny loft in Alfama', propertyType: 'Apartment', roomType: 'EntirePlace', city: 'Lisbon', country: 'Portugal',
   latitude: 38.7, longitude: -9.1, nightlyPrice: 120, currency: 'EUR', totalPrice: 400, ratingAverage: 4.87, reviewCount: 23,
-  maxGuests: 4, bedrooms: 2, beds: 2, instantBook: true, imageUrls: ['a.jpg', 'b.jpg'], distanceKm: null,
+  maxGuests: 4, bedrooms: 2, beds: 2, instantBook: true, imageUrls: ['a.jpg', 'b.jpg'], distanceKm: null, aiImages: false,
 };
 
 describe('PropertyCard', () => {
@@ -23,6 +23,14 @@ describe('PropertyCard', () => {
     expect(screen.getByText(/€120|120/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save to favorites' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('Instant book')).toBeInTheDocument();
+  });
+
+  it('labels AI-generated demo illustrations, and only those', () => {
+    const { unmount } = renderWithProviders(<PropertyCard property={card} />);
+    expect(screen.queryByText('AI illustration')).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<PropertyCard property={{ ...card, aiImages: true }} />);
+    expect(screen.getByText('AI illustration')).toBeInTheDocument();
   });
 
   it('cycles through photos', async () => {

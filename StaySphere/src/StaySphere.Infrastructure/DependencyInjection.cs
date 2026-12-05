@@ -129,6 +129,7 @@ public static class DependencyInjection
         AddExternalServices(services, configuration);
         AddMessaging(services, configuration);
         AddAi(services, configuration);
+        AddDemoImages(services, configuration);
 
         services.AddHealthChecks()
             .AddSqlServer(connectionString, name: "sql", tags: ["ready"])
@@ -203,6 +204,22 @@ public static class DependencyInjection
         services.AddSingleton<OutboxPublisher>();
         if (workers.Outbox) services.AddHostedService(sp => sp.GetRequiredService<OutboxPublisher>());
         if (workers.Jobs) services.AddHostedService<ScheduledJobs>();
+    }
+
+    private static void AddDemoImages(IServiceCollection services, IConfiguration configuration)
+    {
+        var options = configuration.GetSection(Ai.DemoImageOptions.Section).Get<Ai.DemoImageOptions>() ?? new Ai.DemoImageOptions();
+        static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
+        var key = Blank(options.ApiKey) ?? Blank(configuration["AI:ApiKey"]) ?? Blank(Environment.GetEnvironmentVariable("GEMINI_API_KEY"))
+            ?? Blank(Environment.GetEnvironmentVariable("GOOGLE_API_KEY"));
+        if (options.Model.StartsWith("imagen", StringComparison.OrdinalIgnoreCase))
+            services.TryAddSingleton<ITextToImageGenerator>(new Ai.DisabledImageGenerator(
+                $"DemoImages:Model '{options.Model}' is an Imagen model, which the Gemini API key route doesn't support. Use a Gemini image model such as gemini-2.5-flash-image."));
+        else if (key is null)
+            services.TryAddSingleton<ITextToImageGenerator>(new Ai.DisabledImageGenerator(
+                "No Gemini API key for image generation. Set GEMINI_API_KEY (or DemoImages:ApiKey); image models need a key with billing enabled."));
+        else
+            services.TryAddSingleton<ITextToImageGenerator>(new Ai.GeminiImageGenerator(options, key));
     }
 
     private static void AddAi(IServiceCollection services, IConfiguration configuration)

@@ -41,7 +41,7 @@ public sealed class ExperienceService(IAppDbContext db, ICurrentUser currentUser
         var seats = Math.Max(guests ?? 1, 1);
         var rows = await q.Select(e => new
         {
-            e.Id, e.Title, e.Category, e.City, e.CountryCode, e.DurationMinutes, e.PricePerGuest, e.Currency, e.ImageUrl,
+            e.Id, e.Title, e.Category, e.City, e.CountryCode, e.DurationMinutes, e.PricePerGuest, e.Currency, e.ImageUrl, e.ImageAiGenerated,
             HostName = db.Users.Where(u => u.Id == e.HostId).Select(u => u.DisplayName).First(),
             NextSlot = e.Slots.Where(s => !s.Cancelled && s.StartsAt > from && s.Capacity - s.Booked >= seats &&
                     (dayStart == null || (s.StartsAt >= dayStart && s.StartsAt < dayStart.Value.AddDays(1))))
@@ -49,7 +49,7 @@ public sealed class ExperienceService(IAppDbContext db, ICurrentUser currentUser
         }).Where(x => x.NextSlot != null).OrderBy(x => x.NextSlot).Take(60).ToListAsync(ct);
 
         return rows.Select(r => new ExperienceCardDto(r.Id, r.Title, r.Category.ToString(), r.City, r.CountryCode, r.DurationMinutes, r.PricePerGuest,
-            r.Currency, r.ImageUrl, r.HostName, r.NextSlot)).ToList();
+            r.Currency, r.ImageUrl, r.HostName, r.NextSlot, r.ImageAiGenerated)).ToList();
     }
 
     public async Task<ExperienceDetailDto?> GetAsync(Guid id, CancellationToken ct)
@@ -190,7 +190,7 @@ public sealed class ExperienceService(IAppDbContext db, ICurrentUser currentUser
         var slots = e.Slots.Where(s => !s.Cancelled && (!upcomingOnly || s.StartsAt > from)).OrderBy(s => s.StartsAt)
             .Select(s => new ExperienceSlotDto(s.Id, s.StartsAt, s.Capacity, s.Remaining)).ToList();
         return new ExperienceDetailDto(e.Id, e.HostId, hostName, e.Title, e.Description, e.Category.ToString(), e.City, e.CountryCode, e.MeetingPoint,
-            e.DurationMinutes, e.MaxGuests, e.PricePerGuest, e.Currency, e.ImageUrl, e.Status.ToString(), slots);
+            e.DurationMinutes, e.MaxGuests, e.PricePerGuest, e.Currency, e.ImageUrl, e.Status.ToString(), slots, e.ImageAiGenerated);
     }
 
     private static ExperienceBookingDto ToBookingDto(ExperienceBooking b, Experience e, DateTimeOffset now) =>
