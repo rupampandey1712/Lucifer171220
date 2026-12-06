@@ -17,10 +17,10 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: StaySphere/global.json }
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ hashFiles('StaySphere/Directory.Packages.props') }}
@@ -37,7 +37,7 @@ jobs:
         run: |
           dotnet tool restore
           dotnet ef migrations script --idempotent --project src/StaySphere.Infrastructure --startup-project src/StaySphere.Infrastructure -o artifacts/migrations.sql
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-test-results
@@ -49,7 +49,7 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build API and Workers images
         working-directory: StaySphere
         run: |

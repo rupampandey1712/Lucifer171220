@@ -12,7 +12,7 @@ jobs:
   bicep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install Bicep
         run: |
           mkdir -p "$HOME/.bicep"
