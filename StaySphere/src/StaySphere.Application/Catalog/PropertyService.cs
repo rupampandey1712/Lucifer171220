@@ -25,6 +25,8 @@ public interface IPropertyService
     Task<Result<TourSceneDto>> UpdateTourSceneAsync(Guid id, Guid sceneId, UpdateTourSceneRequest request, CancellationToken ct);
     Task<Result> DeleteTourSceneAsync(Guid id, Guid sceneId, CancellationToken ct);
     Task<Result> ReorderTourAsync(Guid id, IReadOnlyList<Guid> sceneIds, CancellationToken ct);
+    /// <summary>A tour panorama (or its thumbnail) for a listing the caller may see.</summary>
+    Task<Result<Stream>> GetTourImageAsync(Guid id, Guid sceneId, bool thumbnail, CancellationToken ct);
     Task<IReadOnlyList<HostPropertyListItemDto>> ListForHostAsync(CancellationToken ct);
     Task<IReadOnlyList<AmenityDto>> GetAmenitiesAsync(CancellationToken ct);
 }
@@ -267,8 +269,29 @@ public sealed class PropertyService(
         return saved;
     }
 
+    /// <summary>
+    /// Tour images are served same-origin through the API (<see cref="GetTourImageAsync"/>): the viewer downloads them with
+    /// fetch, which a cross-origin storage URL would need CORS and a looser Content-Security-Policy for.
+    /// </summary>
+    public static string TourImagePath(Guid propertyId, Guid sceneId, bool thumbnail) =>
+        $"/api/v1/properties/{propertyId}/tour/scenes/{sceneId}/{(thumbnail ? "thumb" : "full")}";
+
     private static TourSceneDto ToTourDto(TourScene s) =>
-        new(s.Id, s.Name, s.Url, s.ThumbnailUrl, s.SortOrder, s.InitialYaw, s.Hotspots.Select(h => new TourHotspotDto(h.TargetSceneId, h.Yaw, h.Pitch)).ToList());
+        new(s.Id, s.Name, TourImagePath(s.PropertyId, s.Id, false), TourImagePath(s.PropertyId, s.Id, true), s.SortOrder, s.InitialYaw,
+            s.Hotspots.Select(h => new TourHotspotDto(h.TargetSceneId, h.Yaw, h.Pitch)).ToList());
+
+    public async Task<Result<Stream>> GetTourImageAsync(Guid id, Guid sceneId, bool thumbnail, CancellationToken ct)
+    {
+        var row = await db.Properties.AsNoTracking().Where(p => p.Id == id && p.DeletedAt == null)
+            .Select(p => new { p.HostId, p.Status, Key = p.TourScenes.Where(s => s.Id == sceneId).Select(s => s.BlobKey).FirstOrDefault() })
+            .FirstOrDefaultAsync(ct);
+        // Drafts' tours are only for their host and admins, like the listing itself.
+        if (row?.Key is null || (row.Status != PropertyStatus.Published && currentUser.UserId != row.HostId && !currentUser.IsInRole(Roles.Admin)))
+            return Error.NotFound("tour.scene_not_found", "Room not found.");
+        var key = thumbnail ? row.Key.Replace(".jpg", "_thumb.jpg", StringComparison.Ordinal) : row.Key;
+        var stream = await storage.DownloadAsync(ImageContainer, key, ct);
+        return stream is null ? Error.NotFound("tour.image_missing", "Image not found.") : stream;
+    }
 
     public async Task<Result> DeleteImageAsync(Guid id, Guid imageId, CancellationToken ct)
     {

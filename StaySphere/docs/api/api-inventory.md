@@ -85,6 +85,7 @@ The **RL** column gives the rate-limit policy.
 | GET | /reservations/{id} | `CanViewReservation` (guest, host of property, support, admin) | |
 | POST | /properties/{id}/tour/scenes (multipart `file`, `name`) | Host (own listing), RL `upload`, 31 MB | Adds a 360° room; 422 unless equirectangular 2:1 |
 | PUT | /properties/{id}/tour/scenes/{sceneId} `{name, initialYaw, hotspots[{targetSceneId, yaw, pitch}]}` | Host | Doorways must lead to another room of the tour |
+| GET | /properties/{id}/tour/scenes/{sceneId}/full, …/thumb | Anon (drafts: host/admin), RL `anon` | Tour image served same-origin (the viewer fetches it; cross-origin storage would need CORS and a looser CSP); `Cache-Control: immutable` |
 | DELETE | /properties/{id}/tour/scenes/{sceneId} | Host | Also removes doorways that led to it |
 | PUT | /properties/{id}/tour/order `{sceneIds}` | Host | |
 | GET/POST | /wishlists | User | Your group wishlists / create one |

@@ -142,6 +142,18 @@ public sealed class PropertiesController(
         return FromResult(await properties.AddTourSceneAsync(id, name, stream, ct));
     }
 
+    /// <summary>A tour panorama (variant "full", 4096×2048) or its thumbnail ("thumb"), same-origin for the viewer. Immutable per scene.</summary>
+    [HttpGet("{id:guid}/tour/scenes/{sceneId:guid}/{variant:regex(^(full|thumb)$)}")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Anonymous)]
+    public async Task<IActionResult> TourImage(Guid id, Guid sceneId, string variant, CancellationToken ct)
+    {
+        var image = await properties.GetTourImageAsync(id, sceneId, variant == "thumb", ct);
+        if (image.IsFailure) return Problem(image.Error!);
+        Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return File(image.Value, "image/jpeg");
+    }
+
     /// <summary>Renames a room, sets the starting view and replaces its doorway links.</summary>
     [HttpPut("{id:guid}/tour/scenes/{sceneId:guid}")]
     [Authorize(Policy = Policies.CanManageProperty)]

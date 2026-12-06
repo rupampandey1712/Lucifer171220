@@ -41,7 +41,7 @@ public sealed class VirtualTourTests(ApiFactory api)
 
         var hall = await (await UploadAsync(host, id, "Hall", Jpeg(5000, 2500))).ReadAsync<TourSceneDto>();
         var lounge = await (await UploadAsync(host, id, "Lounge", Jpeg(2400, 1200))).ReadAsync<TourSceneDto>();
-        hall.Url.ShouldEndWith(".jpg");
+        hall.Url.ShouldBe($"/api/v1/properties/{id}/tour/scenes/{hall.Id}/full", "same-origin, so the viewer's fetch needs no CORS");
         (await (await host.PutAsJsonAsync($"/api/v1/properties/{id}/tour/scenes/{hall.Id}",
             new UpdateTourSceneRequest("Entrance hall", 20, [new TourHotspotDto(lounge.Id, -42, -5)]))).ReadAsync<TourSceneDto>()).Hotspots.Count.ShouldBe(1);
 
@@ -58,6 +58,29 @@ public sealed class VirtualTourTests(ApiFactory api)
         (await host.DeleteAsync($"/api/v1/properties/{id}/tour/scenes/{lounge.Id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var after = await (await api.CreateClient().GetAsync($"/api/v1/properties/{id}")).ReadAsync<PropertyDetailDto>();
         after.Tour!.Single().Hotspots.ShouldBeEmpty("the doorway to the deleted room went with it");
+    }
+
+    [Fact]
+    public async Task Tour_images_are_served_same_origin_cached_and_private_for_drafts()
+    {
+        var (host, auth) = await api.RegisterHostAsync();
+        var id = await api.CreatePublishedPropertyAsync(auth.User.Id);
+        var scene = await (await UploadAsync(host, id, "Hall", Jpeg(5000, 2500))).ReadAsync<TourSceneDto>();
+        var anonymous = api.CreateClient();
+
+        var full = await anonymous.GetAsync(scene.Url);
+        full.StatusCode.ShouldBe(HttpStatusCode.OK);
+        full.Content.Headers.ContentType!.MediaType.ShouldBe("image/jpeg");
+        full.Headers.CacheControl!.ToString().ShouldContain("immutable");
+        using (var codec = SKCodec.Create(new MemoryStream(await full.Content.ReadAsByteArrayAsync())))
+            (codec.Info.Width, codec.Info.Height).ShouldBe((4096, 2048));
+        using (var codec = SKCodec.Create(new MemoryStream(await (await anonymous.GetAsync(scene.ThumbnailUrl)).Content.ReadAsByteArrayAsync())))
+            (codec.Info.Width, codec.Info.Height).ShouldBe((640, 320));
+
+        (await host.PostJsonAsync($"/api/v1/properties/{id}/unpublish", new { })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await anonymous.GetAsync(scene.Url)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "a draft's tour is private");
+        (await host.GetAsync(scene.Url)).StatusCode.ShouldBe(HttpStatusCode.OK, "but its host can still see it");
+        (await anonymous.GetAsync($"/api/v1/properties/{id}/tour/scenes/{Guid.NewGuid()}/full")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
