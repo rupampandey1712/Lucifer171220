@@ -3682,6 +3682,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/properties/{id}/pricing-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Smart pricing: an explainable suggested base price and weekend adjustment, with a 60-day calendar. Advisory only. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Booking.PricingSuggestionDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/host/properties/{id}/pricing-suggestion/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Applies a base price and weekend adjustment (usually the suggestion) through the normal pricing rules. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Booking.ApplyPricingRequest"];
+                    "text/json": components["schemas"]["Booking.ApplyPricingRequest"];
+                    "application/*+json": components["schemas"]["Booking.ApplyPricingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Booking.PricingSuggestionDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/verification": {
         parameters: {
             query?: never;
@@ -8727,6 +8853,12 @@ export interface components {
             userId: string;
             token: string;
         };
+        "Booking.ApplyPricingRequest": {
+            /** Format: double */
+            basePrice: number;
+            /** Format: double */
+            weekendAdjustmentPercent: number;
+        };
         "Booking.AvailabilityDto": {
             /** Format: uuid */
             propertyId: string;
@@ -8796,6 +8928,39 @@ export interface components {
             /** Format: double */
             amount: number;
             reason: string;
+        };
+        "Booking.PricingDayDto": {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            suggested?: number | null;
+            booked: boolean;
+            note?: string | null;
+        };
+        "Booking.PricingFactorDto": {
+            label: string;
+            /** Format: double */
+            impactPercent: number;
+            explanation: string;
+        };
+        "Booking.PricingSuggestionDto": {
+            /** Format: uuid */
+            propertyId: string;
+            title: string;
+            currency: string;
+            /** Format: double */
+            currentBasePrice: number;
+            /** Format: double */
+            suggestedBasePrice: number;
+            /** Format: double */
+            currentWeekendAdjustmentPercent: number;
+            /** Format: double */
+            suggestedWeekendAdjustmentPercent: number;
+            confidence: string;
+            /** Format: int32 */
+            comparableCount: number;
+            factors: components["schemas"]["Booking.PricingFactorDto"][];
+            calendar: components["schemas"]["Booking.PricingDayDto"][];
         };
         "Booking.PromotionDto": {
             /** Format: uuid */

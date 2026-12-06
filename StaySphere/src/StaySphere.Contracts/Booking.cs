@@ -41,3 +41,17 @@ public sealed record CreatePromotionRequest(string Name, string Kind, decimal Pe
 public sealed record PromotionDto(Guid Id, string Name, string Kind, decimal PercentOff, Guid? HostId, Guid? PropertyId, string? PropertyTitle,
     int? MinNights, int? DaysBeforeCheckIn, DateOnly? StayStart, DateOnly? StayEnd, DateTimeOffset ValidFrom, DateTimeOffset ValidTo,
     bool IsActive, string Summary);
+
+/// <param name="ImpactPercent">How much this factor moved the suggestion (0 for informational factors).</param>
+public sealed record PricingFactorDto(string Label, decimal ImpactPercent, string Explanation);
+
+/// <param name="Suggested">Suggested price for the night (null when already booked).</param>
+public sealed record PricingDayDto(DateOnly Date, decimal? Suggested, bool Booked, string? Note);
+
+/// <param name="Confidence">High, Medium or Low, depending on how many comparable listings and bookings there are.</param>
+public sealed record PricingSuggestionDto(Guid PropertyId, string Title, string Currency, decimal CurrentBasePrice, decimal SuggestedBasePrice,
+    decimal CurrentWeekendAdjustmentPercent, decimal SuggestedWeekendAdjustmentPercent, string Confidence, int ComparableCount,
+    IReadOnlyList<PricingFactorDto> Factors, IReadOnlyList<PricingDayDto> Calendar);
+
+/// <summary>The host's choice: usually the suggestion, possibly adjusted. Validated by the normal pricing rules.</summary>
+public sealed record ApplyPricingRequest(decimal BasePrice, decimal WeekendAdjustmentPercent);

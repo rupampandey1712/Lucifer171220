@@ -181,8 +181,19 @@ public sealed class SupportController(ISupportService support) : ApiControllerBa
 [Route("api/v{version:apiVersion}/host")]
 [Authorize(Policy = Policies.CanManageProperty)]
 public sealed class HostController(IPropertyService properties, IReservationService reservations, IPaymentService payments, IReviewService reviews,
-    IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification) : ApiControllerBase
+    IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification, IPricingAdvisorService pricing) : ApiControllerBase
 {
+    /// <summary>Smart pricing: an explainable suggested base price and weekend adjustment, with a 60-day calendar. Advisory only.</summary>
+    [HttpGet("properties/{id:guid}/pricing-suggestion")]
+    [FeatureGate("DynamicPricing")]
+    public async Task<ActionResult<PricingSuggestionDto>> PricingSuggestion(Guid id, CancellationToken ct) => FromResult(await pricing.SuggestAsync(id, ct));
+
+    /// <summary>Applies a base price and weekend adjustment (usually the suggestion) through the normal pricing rules.</summary>
+    [HttpPost("properties/{id:guid}/pricing-suggestion/apply")]
+    [FeatureGate("DynamicPricing")]
+    public async Task<ActionResult<PricingSuggestionDto>> ApplyPricing(Guid id, ApplyPricingRequest request, CancellationToken ct) =>
+        FromResult(await pricing.ApplyAsync(id, request, ct));
+
     /// <summary>Your host verification status (None, Pending, Verified, Rejected).</summary>
     [HttpGet("verification")]
     public async Task<ActionResult<HostVerificationDto>> Verification(CancellationToken ct) => FromResult(await verification.GetMineAsync(ct));

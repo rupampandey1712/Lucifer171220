@@ -326,3 +326,12 @@ public sealed class InterpretSearchRequestValidator : AbstractValidator<Contract
             .WithMessage($"Describe your trip in up to {Search.TripQueryParser.MaxQueryLength} characters.");
     }
 }
+
+public sealed class ApplyPricingRequestValidator : AbstractValidator<ApplyPricingRequest>
+{
+    public ApplyPricingRequestValidator()
+    {
+        RuleFor(x => x.BasePrice).GreaterThan(0).LessThanOrEqualTo(100_000);
+        RuleFor(x => x.WeekendAdjustmentPercent).InclusiveBetween(-50, 200);
+    }
+}

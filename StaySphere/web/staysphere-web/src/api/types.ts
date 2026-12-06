@@ -62,6 +62,7 @@ export interface WeatherDay { date: string; minC: number; maxC: number; weatherC
 export interface WeatherResult { currentTempC?: number | null; currentSummary?: string | null; daily: WeatherDay[]; source: string }
 export type InterpretedSearch = S['Search.InterpretedSearchDto'];
 export type ReviewInsights = S['Reviews.ReviewInsightsDto'];
+export type PricingSuggestion = S['Booking.PricingSuggestionDto'];
 export type ExperienceCard = S['Experiences.ExperienceCardDto'];
 export type ExperienceDetail = S['Experiences.ExperienceDetailDto'];
 export type ExperienceSlot = S['Experiences.ExperienceSlotDto'];

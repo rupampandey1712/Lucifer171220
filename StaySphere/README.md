@@ -120,6 +120,27 @@ filter stays editable.
   dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
 - Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
 
+## Smart pricing for hosts
+
+Hosts open **Listings → Smart pricing** to get a suggested nightly price and weekend adjustment, each with its reasons:
+
+| Factor | Effect |
+|---|---|
+| Similar places nearby (same city and currency, similar size) | Moves toward their median (half weight with only 3–4 comparables) |
+| Search demand (anonymised searches for the city vs the average city) | +4% / +8% when hot, −5% when cold |
+| Area bookings (how booked similar places are over the next 30 days) | +4% / +8% when busy, −5% when quiet |
+| Reviews (rating vs similar places; no reviews yet) | +5% / −5% |
+| Your booking pace (ahead of or behind the area) | ±5% |
+| Weekends (do weekends nearby fill better than weekdays?) | Suggests a +10% weekend adjustment |
+
+- A 60-night calendar shows the suggested price per night: weekends adjusted, booked nights marked, unbooked nights in
+  the next week discounted 10% as last-minute.
+- **Advisory only.** Nothing changes until the host applies it (or edits it first); applying goes through the normal
+  pricing rules and is audited. Suggestions never move more than ±40% from the current price.
+- Thin data is never treated as a signal: with fewer than 5 upcoming booked nights nearby, bookings don't affect the
+  suggestion, and the "why" list says so.
+- Deliberately rule-based, not AI: every euro of change is traceable to a named factor. Behind the `DynamicPricing` flag (on by default).
+
 ## Review summaries ("What guests say")
 
 Each listing with 3+ reviews gets a digest above its reviews: a two-sentence summary, up to four things **guests love**,

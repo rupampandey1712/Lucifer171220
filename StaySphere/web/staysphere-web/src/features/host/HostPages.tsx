@@ -9,6 +9,7 @@ import type { AuthResponse, EarningsSummary, HostDashboard, HostPropertyListItem
 import { DataTable, EmptyState, ErrorState, Modal, PageHeader, PageLoader, Skeleton, StatCard, StatusBadge, SafeImg } from '@/components/ui';
 import { hasRole, useAuthStore } from '@/lib/auth-store';
 import { money, pluralize, prettyDate, stayLabel } from '@/lib/format';
+import { useFeatureFlags } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
 import { format, parseISO } from 'date-fns';
 import { HostedPayoutAccount } from './HostedPayoutAccount';
@@ -90,6 +91,7 @@ export function HostDashboardPage({ analytics }: { analytics?: boolean }) {
 }
 
 export function HostPropertiesPage() {
+  const flags = useFeatureFlags();
   const listings = useQuery({ queryKey: ['host', 'properties'], queryFn: () => api<HostPropertyListItem[]>('/host/properties') });
   return (
     <>
@@ -105,7 +107,9 @@ export function HostPropertiesPage() {
               { header: 'Price', cell: (p) => money(p.basePrice, p.currency, true) },
               { header: 'Upcoming', cell: (p) => p.upcomingReservations },
               { header: 'Rating', cell: (p) => (p.reviewCount ? `${p.ratingAverage.toFixed(2)} (${p.reviewCount})` : '—') },
-              { header: '', cell: (p) => <div className="flex gap-2"><Link to={`/host/properties/${p.id}/edit`} className="btn-secondary !py-1.5 text-xs">Edit</Link><Link to={`/property/${p.id}`} className="btn-ghost !py-1.5 text-xs">View</Link></div> },
+              { header: '', cell: (p) => <div className="flex gap-2"><Link to={`/host/properties/${p.id}/edit`} className="btn-secondary !py-1.5 text-xs">Edit</Link>
+                {flags.data?.DynamicPricing && p.status === 'Published' && <Link to={`/host/properties/${p.id}/pricing`} className="btn-secondary !py-1.5 text-xs">Smart pricing</Link>}
+                <Link to={`/property/${p.id}`} className="btn-ghost !py-1.5 text-xs">View</Link></div> },
             ]} />
         )}
     </>

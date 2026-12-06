@@ -30,6 +30,8 @@ The **RL** column gives the rate-limit policy.
 | GET | /me/export | User | | `auth` (GDPR export) |
 | GET | /me/consents | User | | Terms, Privacy, MarketingEmails, ProductAnalytics with policy version |
 | PUT | /me/consents/{purpose} | User | | Append-only record; withdrawing Terms/Privacy → 422 |
+| GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
+| POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |
 | GET/POST | /host/verification | Host | | Request verification (confirmed email; 409 while pending/verified) |
 | POST | /host/verification/identity → `{url}` | Host | | Starts an ID-document check at the identity provider (422 when none is configured) |
 | POST | /host/verification/identity/refresh | Host | | Reads the check's verdict after returning from the provider |
