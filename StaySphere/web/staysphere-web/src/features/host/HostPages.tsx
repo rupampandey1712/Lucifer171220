@@ -109,6 +109,7 @@ export function HostPropertiesPage() {
               { header: 'Rating', cell: (p) => (p.reviewCount ? `${p.ratingAverage.toFixed(2)} (${p.reviewCount})` : '—') },
               { header: '', cell: (p) => <div className="flex gap-2"><Link to={`/host/properties/${p.id}/edit`} className="btn-secondary !py-1.5 text-xs">Edit</Link>
                 {flags.data?.DynamicPricing && p.status === 'Published' && <Link to={`/host/properties/${p.id}/pricing`} className="btn-secondary !py-1.5 text-xs">Smart pricing</Link>}
+                <Link to={`/host/properties/${p.id}/tour`} className="btn-secondary !py-1.5 text-xs">360° tour</Link>
                 <Link to={`/property/${p.id}`} className="btn-ghost !py-1.5 text-xs">View</Link></div> },
             ]} />
         )}

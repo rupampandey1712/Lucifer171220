@@ -268,6 +268,7 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     if (config.GetValue("Database:Seed", false) && !app.Environment.IsProduction())
     {
         await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync(CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<DemoTourSeeder>().SeedAsync(CancellationToken.None);
         // If demo illustrations were generated earlier (generate-demo-images), use them instead of the placeholders.
         var applied = await scope.ServiceProvider.GetRequiredService<StaySphere.Application.Catalog.IDemoImageService>().ApplyAsync(CancellationToken.None);
         if (applied.Listings + applied.Experiences > 0)

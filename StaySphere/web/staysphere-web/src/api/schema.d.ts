@@ -6405,6 +6405,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/{id}/tour/scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a room to the 360° virtual tour: an equirectangular (2:1) panorama, up to 30 MB. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                        name?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Properties.TourSceneDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/properties/{id}/tour/scenes/{sceneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Renames a room, sets the starting view and replaces its doorway links. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    sceneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Properties.UpdateTourSceneRequest"];
+                    "text/json": components["schemas"]["Properties.UpdateTourSceneRequest"];
+                    "application/*+json": components["schemas"]["Properties.UpdateTourSceneRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Properties.TourSceneDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    sceneId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/properties/{id}/tour/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Properties.ReorderTourRequest"];
+                    "text/json": components["schemas"]["Properties.ReorderTourRequest"];
+                    "application/*+json": components["schemas"]["Properties.ReorderTourRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/properties/{id}/images/{imageId}": {
         parameters: {
             query?: never;
@@ -8126,6 +8366,7 @@ export interface paths {
                     InstantBook?: boolean;
                     PetsAllowed?: boolean;
                     Tags?: string[];
+                    HasTour?: boolean;
                     Sort?: components["schemas"]["Search.SearchSort"];
                     Page?: number;
                     PageSize?: number;
@@ -10633,6 +10874,7 @@ export interface components {
             /** Format: double */
             distanceKm?: number | null;
             aiImages: boolean;
+            hasTour: boolean;
         };
         "Properties.PropertyDetailDto": {
             /** Format: uuid */
@@ -10687,9 +10929,13 @@ export interface components {
             host: components["schemas"]["Properties.HostSummaryDto"];
             /** Format: date-time */
             updatedAt: string;
+            tour?: components["schemas"]["Properties.TourSceneDto"][] | null;
         };
         "Properties.ReorderImagesRequest": {
             imageIds: string[];
+        };
+        "Properties.ReorderTourRequest": {
+            sceneIds: string[];
         };
         "Properties.RulesRequest": {
             petsAllowed: boolean;
@@ -10700,6 +10946,26 @@ export interface components {
             checkOutTime: string;
             cancellationPolicy: string;
             instantBook: boolean;
+        };
+        "Properties.TourHotspotDto": {
+            /** Format: uuid */
+            targetSceneId: string;
+            /** Format: double */
+            yaw: number;
+            /** Format: double */
+            pitch: number;
+        };
+        "Properties.TourSceneDto": {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            url: string;
+            thumbnailUrl: string;
+            /** Format: int32 */
+            sortOrder: number;
+            /** Format: double */
+            initialYaw: number;
+            hotspots: components["schemas"]["Properties.TourHotspotDto"][];
         };
         "Properties.UpdatePropertyRequest": {
             title?: string | null;
@@ -10722,6 +10988,12 @@ export interface components {
             amenities?: string[] | null;
             pricing?: components["schemas"]["Properties.PricingRequest"];
             rules?: components["schemas"]["Properties.RulesRequest"];
+        };
+        "Properties.UpdateTourSceneRequest": {
+            name: string;
+            /** Format: double */
+            initialYaw: number;
+            hotspots: components["schemas"]["Properties.TourHotspotDto"][];
         };
         "Reviews.CreateReviewRequest": {
             /** Format: uuid */

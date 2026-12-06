@@ -21,6 +21,10 @@ public interface IPropertyService
     Task<Result<ImageDto>> UploadImageAsync(Guid id, Stream content, CancellationToken ct);
     Task<Result> DeleteImageAsync(Guid id, Guid imageId, CancellationToken ct);
     Task<Result> ReorderImagesAsync(Guid id, IReadOnlyList<Guid> imageIds, CancellationToken ct);
+    Task<Result<TourSceneDto>> AddTourSceneAsync(Guid id, string name, Stream content, CancellationToken ct);
+    Task<Result<TourSceneDto>> UpdateTourSceneAsync(Guid id, Guid sceneId, UpdateTourSceneRequest request, CancellationToken ct);
+    Task<Result> DeleteTourSceneAsync(Guid id, Guid sceneId, CancellationToken ct);
+    Task<Result> ReorderTourAsync(Guid id, IReadOnlyList<Guid> sceneIds, CancellationToken ct);
     Task<IReadOnlyList<HostPropertyListItemDto>> ListForHostAsync(CancellationToken ct);
     Task<IReadOnlyList<AmenityDto>> GetAmenitiesAsync(CancellationToken ct);
 }
@@ -194,6 +198,78 @@ public sealed class PropertyService(
         return new ImageDto(image.Id, image.Url, image.ThumbnailUrl, image.Width, image.Height, image.SortOrder);
     }
 
+    public async Task<Result<TourSceneDto>> AddTourSceneAsync(Guid id, string name, Stream content, CancellationToken ct)
+    {
+        var property = await LoadForWriteAsync(id, ct);
+        if (property.IsFailure) return property.Error!;
+        if (property.Value.TourScenes.Count >= TourScene.MaxScenes) return Error.Validation("tour.full", $"A tour can have up to {TourScene.MaxScenes} rooms.");
+
+        var processed = await imageProcessor.ProcessPanoramaAsync(content, ct);
+        if (processed.IsFailure) return processed.Error!;
+        if (!await malwareScanner.IsCleanAsync(processed.Value.Full, ct))
+            return Error.Validation("image.rejected", "This file was rejected by the security scan.");
+
+        var baseKey = $"{id:N}/tour/{Guid.NewGuid():N}";
+        await using var full = new MemoryStream(processed.Value.Full);
+        await using var thumb = new MemoryStream(processed.Value.Thumbnail);
+        var storedFull = await storage.UploadAsync(ImageContainer, baseKey + processed.Value.Extension, full, processed.Value.ContentType, ct);
+        var storedThumb = await storage.UploadAsync(ImageContainer, baseKey + "_thumb" + processed.Value.Extension, thumb, processed.Value.ContentType, ct);
+
+        var scene = property.Value.AddTourScene(name, storedFull.Url, storedThumb.Url, storedFull.Key, processed.Value.Width, processed.Value.Height);
+        if (scene.IsFailure) return scene.Error!;
+        audit.Record("property.tour_scene_added", nameof(Property), id.ToString(), new { sceneId = scene.Value.Id });
+        var saved = await SaveAsync(ct);
+        if (saved.IsFailure) return saved.Error!;
+        await cache.RemoveAsync(CacheKeys.Property(id), ct);
+        return ToTourDto(scene.Value);
+    }
+
+    public async Task<Result<TourSceneDto>> UpdateTourSceneAsync(Guid id, Guid sceneId, UpdateTourSceneRequest request, CancellationToken ct)
+    {
+        var property = await LoadForWriteAsync(id, ct);
+        if (property.IsFailure) return property.Error!;
+        var updated = property.Value.UpdateTourScene(sceneId, request.Name, request.InitialYaw,
+            request.Hotspots.Select(h => new TourHotspot(h.TargetSceneId, h.Yaw, h.Pitch)).ToList());
+        if (updated.IsFailure) return updated.Error!;
+        var saved = await SaveAsync(ct);
+        if (saved.IsFailure) return saved.Error!;
+        await cache.RemoveAsync(CacheKeys.Property(id), ct);
+        return ToTourDto(property.Value.TourScenes.First(s => s.Id == sceneId));
+    }
+
+    public async Task<Result> DeleteTourSceneAsync(Guid id, Guid sceneId, CancellationToken ct)
+    {
+        var property = await LoadForWriteAsync(id, ct);
+        if (property.IsFailure) return property.Error!;
+        var blobKey = property.Value.TourScenes.FirstOrDefault(s => s.Id == sceneId)?.BlobKey;
+        var removed = property.Value.RemoveTourScene(sceneId);
+        if (removed.IsFailure) return removed;
+        audit.Record("property.tour_scene_removed", nameof(Property), id.ToString(), new { sceneId });
+        var saved = await SaveAsync(ct);
+        if (saved.IsFailure) return saved;
+        if (blobKey is not null)
+        {
+            await storage.DeleteAsync(ImageContainer, blobKey, ct);
+            await storage.DeleteAsync(ImageContainer, blobKey.Replace(".jpg", "_thumb.jpg", StringComparison.Ordinal), ct);
+        }
+        await cache.RemoveAsync(CacheKeys.Property(id), ct);
+        return Result.Success();
+    }
+
+    public async Task<Result> ReorderTourAsync(Guid id, IReadOnlyList<Guid> sceneIds, CancellationToken ct)
+    {
+        var property = await LoadForWriteAsync(id, ct);
+        if (property.IsFailure) return property.Error!;
+        var reordered = property.Value.ReorderTourScenes(sceneIds);
+        if (reordered.IsFailure) return reordered;
+        var saved = await SaveAsync(ct);
+        if (saved.IsSuccess) await cache.RemoveAsync(CacheKeys.Property(id), ct);
+        return saved;
+    }
+
+    private static TourSceneDto ToTourDto(TourScene s) =>
+        new(s.Id, s.Name, s.Url, s.ThumbnailUrl, s.SortOrder, s.InitialYaw, s.Hotspots.Select(h => new TourHotspotDto(h.TargetSceneId, h.Yaw, h.Pitch)).ToList());
+
     public async Task<Result> DeleteImageAsync(Guid id, Guid imageId, CancellationToken ct)
     {
         var property = await LoadForWriteAsync(id, ct);
@@ -252,7 +328,7 @@ public sealed class PropertyService(
     private async Task<Result<Property>> LoadForWriteAsync(Guid id, CancellationToken ct)
     {
         var property = await db.Properties
-            .Include(p => p.Images).Include(p => p.Amenities)
+            .Include(p => p.Images).Include(p => p.Amenities).Include(p => p.TourScenes)
             .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null, ct);
         if (property is null) return NotFound;
         if (!AccessRules.CanManageProperty(currentUser, property)) return Forbidden;
@@ -275,7 +351,7 @@ public sealed class PropertyService(
     private async Task<PropertyDetailDto?> LoadDetailAsync(Guid id, CancellationToken ct)
     {
         var p = await db.Properties.AsNoTracking()
-            .Include(x => x.Images).Include(x => x.Amenities)
+            .Include(x => x.Images).Include(x => x.Amenities).Include(x => x.TourScenes)
             .FirstOrDefaultAsync(x => x.Id == id && x.DeletedAt == null, ct);
         if (p is null) return null;
 
@@ -304,6 +380,7 @@ public sealed class PropertyService(
             amenities,
             new HostSummaryDto(host.Id, host.DisplayName, host.AvatarUrl, host.CreatedAt, hostStats?.Count ?? 0, Math.Round(hostStats?.Rating ?? 0, 2),
                 host.HostVerification == Domain.Identity.HostVerificationStatus.Verified),
-            p.UpdatedAt);
+            p.UpdatedAt,
+            p.TourScenes.OrderBy(t => t.SortOrder).Select(ToTourDto).ToList());
     }
 }

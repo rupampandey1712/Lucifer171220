@@ -45,6 +45,12 @@ public interface IImageProcessor
 {
     /// <summary>Validates by magic bytes and decoding, enforces limits, re-encodes (strips metadata) and creates a thumbnail.</summary>
     Task<Domain.Common.Result<ProcessedImage>> ProcessAsync(Stream input, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Same safety pipeline for 360° panoramas: must be equirectangular (2:1), up to 30 MB; re-encoded at up to 4096 px
+    /// wide (exactly 2:1) so the viewer gets enough detail, plus a small thumbnail.
+    /// </summary>
+    Task<Domain.Common.Result<ProcessedImage>> ProcessPanoramaAsync(Stream input, CancellationToken cancellationToken);
 }
 
 public interface IMalwareScanner

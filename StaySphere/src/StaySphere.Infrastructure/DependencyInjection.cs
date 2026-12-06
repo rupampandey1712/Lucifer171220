@@ -53,6 +53,7 @@ public static class DependencyInjection
             .AddInterceptors(sp.GetRequiredService<OutboxAndAuditInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DevDataSeeder>();
+        services.AddScoped<DemoTourSeeder>();
 
         // Security
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();

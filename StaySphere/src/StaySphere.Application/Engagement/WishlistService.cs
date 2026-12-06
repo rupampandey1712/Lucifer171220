@@ -200,7 +200,7 @@ public sealed class WishlistService(IAppDbContext db, ICurrentUser currentUser, 
             {
                 p.Id, p.Title, p.PropertyType, p.RoomType, City = p.Address!.City, Country = p.Address.Country, p.Latitude, p.Longitude,
                 p.BasePrice, p.Currency, p.RatingAverage, p.ReviewCount, p.MaxGuests, p.Bedrooms, p.Beds, p.InstantBook,
-                Images = p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).Take(5).ToList(), AiImages = p.Images.Any(i => i.AiGenerated),
+                Images = p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).Take(5).ToList(), AiImages = p.Images.Any(i => i.AiGenerated), HasTour = p.TourScenes.Any(),
             }).ToDictionaryAsync(p => p.Id, ct);
 
         var items = w.Items.Where(i => cards.ContainsKey(i.PropertyId)).Select(i =>
@@ -208,7 +208,7 @@ public sealed class WishlistService(IAppDbContext db, ICurrentUser currentUser, 
             var c = cards[i.PropertyId];
             var votes = w.Votes.Where(v => v.PropertyId == i.PropertyId).ToList();
             var card = new PropertyCardDto(c.Id, c.Title, c.PropertyType.ToString(), c.RoomType.ToString(), c.City, c.Country, c.Latitude, c.Longitude,
-                c.BasePrice, c.Currency, null, c.RatingAverage, c.ReviewCount, c.MaxGuests, c.Bedrooms, c.Beds, c.InstantBook, c.Images, null, c.AiImages);
+                c.BasePrice, c.Currency, null, c.RatingAverage, c.ReviewCount, c.MaxGuests, c.Bedrooms, c.Beds, c.InstantBook, c.Images, null, c.AiImages, c.HasTour);
             return new WishlistItemDto(card, votes.Sum(v => v.Value), votes.Count(v => v.Value > 0), votes.Count(v => v.Value < 0),
                 votes.FirstOrDefault(v => v.UserId == me)?.Value ?? 0, Name(i.AddedBy),
                 votes.Where(v => v.Value > 0).Select(v => Name(v.UserId)).ToList(), votes.Where(v => v.Value < 0).Select(v => Name(v.UserId)).ToList(),

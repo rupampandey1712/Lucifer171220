@@ -730,6 +730,52 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Catalog.TourScene", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BlobKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<double>("InitialYaw")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId", "SortOrder");
+
+                    b.ToTable("TourScenes", "catalog");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Engagement.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2555,6 +2601,42 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Catalog.TourScene", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Catalog.Property", null)
+                        .WithMany("TourScenes")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("StaySphere.Domain.Catalog.TourHotspot", "Hotspots", b1 =>
+                        {
+                            b1.Property<Guid>("TourSceneId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<double>("Pitch");
+
+                            b1.Property<Guid>("TargetSceneId");
+
+                            b1.Property<double>("Yaw");
+
+                            b1.HasKey("TourSceneId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourScenes", "catalog");
+
+                            b1
+                                .ToJson("Hotspots")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourSceneId");
+                        });
+
+                    b.Navigation("Hotspots");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Engagement.Favorite", b =>
                 {
                     b.HasOne("StaySphere.Domain.Catalog.Property", null)
@@ -2806,6 +2888,8 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("SeasonalPrices");
+
+                    b.Navigation("TourScenes");
                 });
 
             modelBuilder.Entity("StaySphere.Domain.Engagement.Conversation", b =>

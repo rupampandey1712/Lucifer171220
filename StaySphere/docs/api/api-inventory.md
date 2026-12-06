@@ -68,7 +68,7 @@ The **RL** column gives the rate-limit policy.
 ## Search & geo
 | Method | Path | Access |
 |---|---|---|
-| GET | /search/properties?q&lat&lng&radiusKm&bbox&checkIn&checkOut&guests&type&minPrice&maxPrice&bedrooms&beds&bathrooms&amenities[]&tags[]&minRating&instantBook&petFriendly&sort&page&pageSize&cursor | Anon, RL `anon` |
+| GET | /search/properties?q&lat&lng&radiusKm&bbox&checkIn&checkOut&guests&type&minPrice&maxPrice&bedrooms&beds&bathrooms&amenities[]&tags[]&hasTour&minRating&instantBook&petFriendly&sort&page&pageSize&cursor | Anon, RL `anon` |
 | GET | /search/suggest?q | Anon (destinations autocomplete) |
 | GET | /properties/{id}/reviews/insights | Anon | Review digest (summary, guests love, worth knowing, tags); 204 until built |
 | POST | /search/interpret `{query}` | Anon, RL `ai` | Plain-language trip description → validated filters + "understood" chips; AI model or rules parser |
@@ -83,6 +83,10 @@ The **RL** column gives the rate-limit policy.
 | POST | /reservations `{propertyId, checkIn, checkOut, guests, quoteId, couponCode}`: creates a **Held** reservation (10 min) | User | ✅ |
 | GET | /reservations (mine as guest) | User | |
 | GET | /reservations/{id} | `CanViewReservation` (guest, host of property, support, admin) | |
+| POST | /properties/{id}/tour/scenes (multipart `file`, `name`) | Host (own listing), RL `upload`, 31 MB | Adds a 360° room; 422 unless equirectangular 2:1 |
+| PUT | /properties/{id}/tour/scenes/{sceneId} `{name, initialYaw, hotspots[{targetSceneId, yaw, pitch}]}` | Host | Doorways must lead to another room of the tour |
+| DELETE | /properties/{id}/tour/scenes/{sceneId} | Host | Also removes doorways that led to it |
+| PUT | /properties/{id}/tour/order `{sceneIds}` | Host | |
 | GET/POST | /wishlists | User | Your group wishlists / create one |
 | GET/PUT/DELETE | /wishlists/{id} | Member (rename/delete: owner) | 404 for non-members |
 | POST, DELETE | /wishlists/{id}/items, /wishlists/{id}/items/{propertyId} | Member (remove: owner or adder) | Adding counts as a 👍 |

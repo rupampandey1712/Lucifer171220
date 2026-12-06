@@ -355,3 +355,18 @@ public sealed class JoinWishlistRequestValidator : AbstractValidator<Contracts.E
 {
     public JoinWishlistRequestValidator() => RuleFor(x => x.Token).NotEmpty().MaximumLength(40);
 }
+
+public sealed class UpdateTourSceneRequestValidator : AbstractValidator<UpdateTourSceneRequest>
+{
+    public UpdateTourSceneRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(Domain.Catalog.TourScene.MaxNameLength);
+        RuleFor(x => x.InitialYaw).InclusiveBetween(-180, 180);
+        RuleFor(x => x.Hotspots).NotNull().Must(h => h.Count <= Domain.Catalog.TourScene.MaxHotspots);
+        RuleForEach(x => x.Hotspots).ChildRules(h =>
+        {
+            h.RuleFor(x => x.Yaw).InclusiveBetween(-180, 180);
+            h.RuleFor(x => x.Pitch).InclusiveBetween(-90, 90);
+        });
+    }
+}

@@ -38,6 +38,8 @@ public sealed record SearchPropertiesQuery
     public bool? PetsAllowed { get; init; }
     /// <summary>Review themes ("Guests say"), e.g. spotless, quiet, great-location. Listings must have all of them.</summary>
     public IReadOnlyList<string>? Tags { get; init; }
+    /// <summary>Only listings with a 360° virtual tour.</summary>
+    public bool? HasTour { get; init; }
     public SearchSort Sort { get; init; } = SearchSort.Recommended;
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;

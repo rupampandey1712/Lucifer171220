@@ -25,4 +25,8 @@
     <PackageReference Include="AspNetCore.HealthChecks.Redis" />
     <PackageReference Include="AspNetCore.HealthChecks.Azure.Storage.Blobs" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- CC0 360° photos for the development seed (DemoTourSeeder); see Seeding/Tours/README.md. -->
+    <None Include="Seeding/Tours/*.jpg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="Seeding/Tours" />
+  </ItemGroup>
 </Project>

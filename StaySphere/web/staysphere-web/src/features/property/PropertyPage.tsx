@@ -17,6 +17,7 @@ import { useFavorites } from '@/lib/hooks';
 import { useSeo } from '@/lib/seo';
 import { VerifiedHostBadge } from '@/features/host/Verification';
 import { ReviewInsights } from './ReviewInsights';
+import { TourButton } from '@/features/tour/TourButton';
 import { AddToWishlistButton } from '@/features/wishlists/WishlistPages';
 import { toast } from '@/lib/toast';
 
@@ -77,6 +78,7 @@ function PropertyView({ p, params, setParams }: { p: PropertyDetail; params: URL
           <button className="btn-ghost" onClick={share}><Share className="h-4 w-4" /> Share</button>
           <button className="btn-ghost" onClick={() => toggle(p.id)} aria-pressed={isSaved(p.id)}><Heart className={clsx('h-4 w-4', isSaved(p.id) && 'fill-coral-500 text-coral-500')} /> {isSaved(p.id) ? 'Saved' : 'Save'}</button>
           {user && <AddToWishlistButton propertyId={p.id} />}
+          {p.tour && p.tour.length > 0 && <TourButton scenes={p.tour} title={p.title} />}
         </div>
       </div>
 

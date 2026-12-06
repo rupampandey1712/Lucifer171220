@@ -16,12 +16,13 @@ public sealed record PropertyDetailDto(
     AddressDto? Address, double? Latitude, double? Longitude, string Status, bool InstantBook,
     bool PetsAllowed, bool SmokingAllowed, bool EventsAllowed, string? HouseRules, string CheckInTime, string CheckOutTime,
     string CancellationPolicy, double RatingAverage, int ReviewCount,
-    IReadOnlyList<ImageDto> Images, IReadOnlyList<AmenityDto> Amenities, HostSummaryDto Host, DateTimeOffset UpdatedAt);
+    IReadOnlyList<ImageDto> Images, IReadOnlyList<AmenityDto> Amenities, HostSummaryDto Host, DateTimeOffset UpdatedAt,
+    IReadOnlyList<TourSceneDto>? Tour = null);
 
 public sealed record PropertyCardDto(
     Guid Id, string Title, string PropertyType, string RoomType, string City, string Country, double? Latitude, double? Longitude,
     decimal NightlyPrice, string Currency, decimal? TotalPrice, double RatingAverage, int ReviewCount, int MaxGuests, int Bedrooms, int Beds,
-    bool InstantBook, IReadOnlyList<string> ImageUrls, double? DistanceKm, bool AiImages = false);
+    bool InstantBook, IReadOnlyList<string> ImageUrls, double? DistanceKm, bool AiImages = false, bool HasTour = false);
 
 public sealed record CreatePropertyRequest(string PropertyType, string RoomType, string? Title);
 
@@ -43,3 +44,13 @@ public sealed record HostPropertyListItemDto(Guid Id, string Title, string Statu
     string? CoverImageUrl, double RatingAverage, int ReviewCount, int UpcomingReservations, DateTimeOffset UpdatedAt, int CompletionPercent);
 
 public sealed record ReorderImagesRequest(IReadOnlyList<Guid> ImageIds);
+
+/// <summary>A doorway in a tour room. Angles in degrees: yaw −180…180 (0 = centre of the photo), pitch −90 (floor)…90.</summary>
+public sealed record TourHotspotDto(Guid TargetSceneId, double Yaw, double Pitch);
+
+/// <summary>One room of the 360° virtual tour (an equirectangular panorama) and its doorways to other rooms.</summary>
+public sealed record TourSceneDto(Guid Id, string Name, string Url, string ThumbnailUrl, int SortOrder, double InitialYaw, IReadOnlyList<TourHotspotDto> Hotspots);
+
+public sealed record UpdateTourSceneRequest(string Name, double InitialYaw, IReadOnlyList<TourHotspotDto> Hotspots);
+
+public sealed record ReorderTourRequest(IReadOnlyList<Guid> SceneIds);

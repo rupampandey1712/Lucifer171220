@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test/utils';
 const card: Card = {
   id: 'p1', title: 'Sunny loft in Alfama', propertyType: 'Apartment', roomType: 'EntirePlace', city: 'Lisbon', country: 'Portugal',
   latitude: 38.7, longitude: -9.1, nightlyPrice: 120, currency: 'EUR', totalPrice: 400, ratingAverage: 4.87, reviewCount: 23,
-  maxGuests: 4, bedrooms: 2, beds: 2, instantBook: true, imageUrls: ['a.jpg', 'b.jpg'], distanceKm: null, aiImages: false,
+  maxGuests: 4, bedrooms: 2, beds: 2, instantBook: true, imageUrls: ['a.jpg', 'b.jpg'], distanceKm: null, aiImages: false, hasTour: false,
 };
 
 describe('PropertyCard', () => {

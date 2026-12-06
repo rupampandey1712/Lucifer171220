@@ -178,6 +178,7 @@ public sealed class DatabaseSearchProvider(IAppDbContext db) : ISearchProvider
         if (q.Bathrooms is > 0) query = query.Where(p => p.Bathrooms >= q.Bathrooms);
         if (q.MinRating is > 0) query = query.Where(p => p.RatingAverage >= q.MinRating);
         if (q.InstantBook == true) query = query.Where(p => p.InstantBook);
+        if (q.HasTour == true) query = query.Where(p => p.TourScenes.Any());
         if (q.PetsAllowed == true) query = query.Where(p => p.PetsAllowed);
         foreach (var tag in (q.Tags ?? []).Select(t => t.ToLowerInvariant()).Where(Domain.Reviews.ReviewTags.IsKnown).Distinct())
             query = query.Where(p => db.ReviewInsights.Any(i => i.PropertyId == p.Id && i.Tags.Contains(tag)));
@@ -203,7 +204,7 @@ public sealed class DatabaseSearchProvider(IAppDbContext db) : ISearchProvider
                 p.Latitude, p.Longitude, p.BasePrice, p.CleaningFee, p.Currency, p.RatingAverage, p.ReviewCount,
                 p.MaxGuests, p.Bedrooms, p.Beds, p.InstantBook, p.PublishedAt,
                 Images = p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).Take(5).ToList(),
-                AiImages = p.Images.Any(i => i.AiGenerated),
+                AiImages = p.Images.Any(i => i.AiGenerated), HasTour = p.TourScenes.Any(),
             })
             .ToListAsync(ct);
 
@@ -212,7 +213,7 @@ public sealed class DatabaseSearchProvider(IAppDbContext db) : ISearchProvider
             nights is null ? null : r.BasePrice * nights.Value + r.CleaningFee,
             r.RatingAverage, r.ReviewCount, r.MaxGuests, r.Bedrooms, r.Beds, r.InstantBook, r.Images,
             q.Latitude is { } la && q.Longitude is { } lo && r.Latitude is { } rl && r.Longitude is { } rlo
-                ? Math.Round(Haversine(la, lo, rl, rlo), 1) : null, r.AiImages)).ToList();
+                ? Math.Round(Haversine(la, lo, rl, rlo), 1) : null, r.AiImages, r.HasTour)).ToList();
 
         string? next = null;
         if (rows.Count == pageSize)

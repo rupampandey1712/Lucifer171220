@@ -131,10 +131,11 @@ internal sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
         b.HasIndex(x => new { x.Status, x.PublishedAt });
 
         b.HasMany(x => x.Images).WithOne().HasForeignKey(i => i.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.TourScenes).WithOne().HasForeignKey(t => t.PropertyId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Amenities).WithOne().HasForeignKey(a => a.PropertyId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.SeasonalPrices).WithOne().HasForeignKey(s => s.PropertyId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.BlockedDates).WithOne().HasForeignKey(s => s.PropertyId).OnDelete(DeleteBehavior.Cascade);
-        foreach (var nav in new[] { nameof(Property.Images), nameof(Property.Amenities), nameof(Property.SeasonalPrices), nameof(Property.BlockedDates) })
+        foreach (var nav in new[] { nameof(Property.Images), nameof(Property.Amenities), nameof(Property.SeasonalPrices), nameof(Property.BlockedDates), nameof(Property.TourScenes) })
             b.Navigation(nav).UsePropertyAccessMode(PropertyAccessMode.Field);
         b.Ignore(x => x.DomainEvents);
         b.Ignore(x => x.IsBookable);
@@ -150,6 +151,22 @@ internal sealed class PropertyImageConfiguration : IEntityTypeConfiguration<Prop
         b.Property(x => x.ThumbnailUrl).HasMaxLength(1000);
         b.Property(x => x.BlobKey).HasMaxLength(300);
         b.HasIndex(x => new { x.PropertyId, x.SortOrder });
+    }
+}
+
+internal sealed class TourSceneConfiguration : IEntityTypeConfiguration<TourScene>
+{
+    public void Configure(EntityTypeBuilder<TourScene> b)
+    {
+        b.ToTable("TourScenes", "catalog");
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Name).HasMaxLength(TourScene.MaxNameLength);
+        b.Property(x => x.Url).HasMaxLength(1000);
+        b.Property(x => x.ThumbnailUrl).HasMaxLength(1000);
+        b.Property(x => x.BlobKey).HasMaxLength(300);
+        b.HasIndex(x => new { x.PropertyId, x.SortOrder });
+        // Doorway links live with their room as a JSON column: they're always read and replaced together.
+        b.OwnsMany(x => x.Hotspots, h => h.ToJson());
     }
 }
 

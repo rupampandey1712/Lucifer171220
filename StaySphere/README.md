@@ -120,6 +120,23 @@ filter stays editable.
   dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
 - Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
 
+## 360° virtual tours
+
+Guests can **walk through a place in first person before booking**: "Take the 360° tour" on a listing opens a full-screen
+viewer where they drag (or tilt their phone) to look around and tap the arrows on the floor to walk into the next room;
+a room bar jumps anywhere. Search has a **360° tour** filter and cards show a badge.
+
+- **Hosts** build tours under Listings → **360° tour**: upload one 360° photo per room (equirectangular, 2:1, up to 30 MB,
+  from a 360° camera or app), name it, then click a door in the photo to add a doorway to another room and set the
+  starting view. Photos go through the same safety pipeline as listing photos (signature check, decode, size limits,
+  re-encode to 4096×2048 which strips metadata, malware-scan port); non-360° photos are rejected with a clear message.
+- **Demo data:** 11 real 360° interiors from [Poly Haven](https://polyhaven.com) (**CC0**, credited in
+  `src/StaySphere.Infrastructure/Seeding/Tours/README.md`) make three tours (country house, hotel suite, wooden lodge)
+  that the development seed attaches to matching demo listings, including the demo host's, so you can try both the
+  guest viewer and the editor. Search with the **360° tour** filter to find them.
+- Viewer: [Photo Sphere Viewer](https://photo-sphere-viewer.js.org) with its virtual-tour, markers and gyroscope plugins,
+  loaded only when a tour is opened (three.js is in its own chunk).
+
 ## Group wishlists (plan together, vote live)
 
 Under **Group wishlists** in the user menu, guests create a shared list ("Lisbon in June") and send its **invite link**.

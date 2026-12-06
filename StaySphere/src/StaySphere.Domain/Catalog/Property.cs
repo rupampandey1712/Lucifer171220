@@ -45,6 +45,7 @@ public enum CancellationPolicy
 public sealed class Property : AggregateRoot
 {
     private readonly List<PropertyImage> _images = [];
+    private readonly List<TourScene> _tourScenes = [];
     private readonly List<PropertyAmenity> _amenities = [];
     private readonly List<SeasonalPrice> _seasonalPrices = [];
     private readonly List<BlockedDate> _blockedDates = [];
@@ -86,6 +87,8 @@ public sealed class Property : AggregateRoot
     public DateTimeOffset? DeletedAt { get; private set; }
 
     public IReadOnlyCollection<PropertyImage> Images => _images;
+    /// <summary>The 360° virtual tour: one scene per room, linked by doorway hotspots.</summary>
+    public IReadOnlyCollection<TourScene> TourScenes => _tourScenes;
     public IReadOnlyCollection<PropertyAmenity> Amenities => _amenities;
     public IReadOnlyCollection<SeasonalPrice> SeasonalPrices => _seasonalPrices;
     public IReadOnlyCollection<BlockedDate> BlockedDates => _blockedDates;
@@ -194,6 +197,58 @@ public sealed class Property : AggregateRoot
         foreach (var x in illustrations)
             _images.Add(new PropertyImage(Id, x.Url, x.ThumbnailUrl, x.BlobKey, x.Width, x.Height, order++, aiGenerated: true));
         return placeholders.Count;
+    }
+
+    public Result<TourScene> AddTourScene(string name, string url, string thumbnailUrl, string? blobKey, int width, int height)
+    {
+        if (_tourScenes.Count >= TourScene.MaxScenes) return Error.Validation("tour.full", $"A tour can have up to {TourScene.MaxScenes} rooms.");
+        var trimmed = name.Trim();
+        if (trimmed.Length is 0 or > TourScene.MaxNameLength) return Error.Validation("tour.name", $"Name the room (up to {TourScene.MaxNameLength} characters).");
+        if (width != height * 2) return Error.Validation("tour.not_360", "A tour photo must be a 360° panorama (twice as wide as it is tall).");
+        var scene = new TourScene(Id, trimmed, url, thumbnailUrl, blobKey, width, height,
+            _tourScenes.Count == 0 ? 0 : _tourScenes.Max(s => s.SortOrder) + 1);
+        _tourScenes.Add(scene);
+        if (Status == PropertyStatus.Published) Raise(new PropertyChangedDomainEvent(Id, "tour"));
+        return scene;
+    }
+
+    /// <summary>Renames a room, sets where the viewer first looks, and replaces its doorway links to other rooms.</summary>
+    public Result UpdateTourScene(Guid sceneId, string name, double initialYaw, IReadOnlyList<TourHotspot> hotspots)
+    {
+        var scene = _tourScenes.FirstOrDefault(s => s.Id == sceneId);
+        if (scene is null) return Error.NotFound("tour.scene_not_found", "Room not found.");
+        var trimmed = name.Trim();
+        if (trimmed.Length is 0 or > TourScene.MaxNameLength) return Error.Validation("tour.name", $"Name the room (up to {TourScene.MaxNameLength} characters).");
+        if (hotspots.Count > TourScene.MaxHotspots) return Error.Validation("tour.hotspots", $"A room can link to up to {TourScene.MaxHotspots} others.");
+        foreach (var h in hotspots)
+        {
+            if (h.TargetSceneId == sceneId || _tourScenes.All(s => s.Id != h.TargetSceneId))
+                return Error.Validation("tour.hotspot_target", "A doorway must lead to another room in this tour.");
+            if (!TourScene.IsValidAngle(h.Yaw, h.Pitch)) return Error.Validation("tour.hotspot_position", "Doorway positions must be valid view angles.");
+        }
+        if (!TourScene.IsValidAngle(initialYaw, 0)) return Error.Validation("tour.initial_yaw", "The starting view must be a valid angle.");
+        scene.Update(trimmed, initialYaw, hotspots);
+        if (Status == PropertyStatus.Published) Raise(new PropertyChangedDomainEvent(Id, "tour"));
+        return Result.Success();
+    }
+
+    /// <summary>Removes a room and every doorway that led to it.</summary>
+    public Result RemoveTourScene(Guid sceneId)
+    {
+        var scene = _tourScenes.FirstOrDefault(s => s.Id == sceneId);
+        if (scene is null) return Error.NotFound("tour.scene_not_found", "Room not found.");
+        _tourScenes.Remove(scene);
+        foreach (var other in _tourScenes) other.RemoveLinksTo(sceneId);
+        if (Status == PropertyStatus.Published) Raise(new PropertyChangedDomainEvent(Id, "tour"));
+        return Result.Success();
+    }
+
+    public Result ReorderTourScenes(IReadOnlyList<Guid> sceneIds)
+    {
+        if (sceneIds.Count != _tourScenes.Count || sceneIds.Distinct().Count() != sceneIds.Count || sceneIds.Any(id => _tourScenes.All(s => s.Id != id)))
+            return Error.Validation("tour.order", "Send every room exactly once.");
+        for (var i = 0; i < sceneIds.Count; i++) _tourScenes.First(s => s.Id == sceneIds[i]).SetSortOrder(i);
+        return Result.Success();
     }
 
     public Result RemoveImage(Guid imageId)
@@ -379,3 +434,68 @@ public sealed class BlockedDate
 
 public sealed record PropertyPublishedDomainEvent(Guid PropertyId, Guid HostId) : IDomainEvent;
 public sealed record PropertyChangedDomainEvent(Guid PropertyId, string Change) : IDomainEvent;
+
+/// <summary>A doorway in a tour room: where it sits in the panorama (degrees) and which room it leads to.</summary>
+public sealed class TourHotspot
+{
+    private TourHotspot() { }
+
+    public TourHotspot(Guid targetSceneId, double yaw, double pitch)
+    {
+        TargetSceneId = targetSceneId;
+        Yaw = yaw;
+        Pitch = pitch;
+    }
+
+    public Guid TargetSceneId { get; private set; }
+    /// <summary>Horizontal angle, −180 (behind, left) … 0 (centre of the photo) … 180.</summary>
+    public double Yaw { get; private set; }
+    /// <summary>Vertical angle, −90 (floor) … 90 (ceiling).</summary>
+    public double Pitch { get; private set; }
+}
+
+/// <summary>One room of a 360° virtual tour: an equirectangular panorama (2:1) plus doorway links to other rooms.</summary>
+public sealed class TourScene : Entity
+{
+    public const int MaxScenes = 15;
+    public const int MaxHotspots = 8;
+    public const int MaxNameLength = 60;
+
+    private TourScene() { }
+
+    internal TourScene(Guid propertyId, string name, string url, string thumbnailUrl, string? blobKey, int width, int height, int sortOrder)
+    {
+        PropertyId = propertyId;
+        Name = name;
+        Url = url;
+        ThumbnailUrl = thumbnailUrl;
+        BlobKey = blobKey;
+        Width = width;
+        Height = height;
+        SortOrder = sortOrder;
+    }
+
+    public Guid PropertyId { get; private set; }
+    public string Name { get; private set; } = default!;
+    public string Url { get; private set; } = default!;
+    public string ThumbnailUrl { get; private set; } = default!;
+    public string? BlobKey { get; private set; }
+    public int Width { get; private set; }
+    public int Height { get; private set; }
+    public int SortOrder { get; private set; }
+    /// <summary>Where the viewer looks when entering the room (yaw, degrees).</summary>
+    public double InitialYaw { get; private set; }
+    public List<TourHotspot> Hotspots { get; private set; } = [];
+
+    public static bool IsValidAngle(double yaw, double pitch) => yaw is >= -180 and <= 180 && pitch is >= -90 and <= 90 && !double.IsNaN(yaw) && !double.IsNaN(pitch);
+
+    internal void Update(string name, double initialYaw, IReadOnlyList<TourHotspot> hotspots)
+    {
+        Name = name;
+        InitialYaw = initialYaw;
+        Hotspots = hotspots.ToList();
+    }
+
+    internal void RemoveLinksTo(Guid sceneId) => Hotspots = Hotspots.Where(h => h.TargetSceneId != sceneId).ToList();
+    internal void SetSortOrder(int order) => SortOrder = order;
+}

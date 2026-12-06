@@ -52,7 +52,7 @@ export function SearchPage() {
 
   const carry = toQuery({ checkIn: params.get('checkIn'), checkOut: params.get('checkOut'), guests: params.get('guests') });
   const points = (result.data?.items ?? []).filter((p) => p.latitude != null).map((p) => ({ id: p.id, lat: p.latitude!, lng: p.longitude!, price: p.nightlyPrice, currency: p.currency, title: p.title, image: p.imageUrls[0] }));
-  const activeFilters = ['minPrice', 'maxPrice', 'bedrooms', 'beds', 'bathrooms', 'minRating', 'instantBook', 'petsAllowed', 'roomType'].filter((k) => params.get(k)).length + params.getAll('amenities').length + params.getAll('propertyTypes').length + params.getAll('tags').length;
+  const activeFilters = ['minPrice', 'maxPrice', 'bedrooms', 'beds', 'bathrooms', 'minRating', 'instantBook', 'petsAllowed', 'roomType', 'hasTour'].filter((k) => params.get(k)).length + params.getAll('amenities').length + params.getAll('propertyTypes').length + params.getAll('tags').length;
 
   return (
     <div>
@@ -71,6 +71,7 @@ export function SearchPage() {
               return <button key={a} className={clsx('chip', on && 'chip-active')} aria-pressed={on} onClick={() => update({ amenities: on ? params.getAll('amenities').filter((x) => x !== a) : [...params.getAll('amenities'), a] })}>{humanize(a)}</button>;
             })}
             <button className={clsx('chip', params.get('instantBook') && 'chip-active')} onClick={() => update({ instantBook: params.get('instantBook') ? undefined : 'true' })}>Instant book</button>
+            <button className={clsx('chip', params.get('hasTour') && 'chip-active')} aria-pressed={!!params.get('hasTour')} onClick={() => update({ hasTour: params.get('hasTour') ? undefined : 'true' })}>360° tour</button>
             <span className="ml-1 text-xs text-slate-500">Guests say:</span>
             {GUEST_SAYS.map(([code, label]) => {
               const on = params.getAll('tags').includes(code);

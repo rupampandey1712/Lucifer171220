@@ -131,6 +131,32 @@ public sealed class PropertiesController(
         return FromResult(await properties.UploadImageAsync(id, stream, ct));
     }
 
+    /// <summary>Adds a room to the 360° virtual tour: an equirectangular (2:1) panorama, up to 30 MB.</summary>
+    [HttpPost("{id:guid}/tour/scenes")]
+    [Authorize(Policy = Policies.CanManageProperty)]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
+    [RequestSizeLimit(31 * 1024 * 1024)]
+    public async Task<ActionResult<TourSceneDto>> AddTourScene(Guid id, IFormFile file, [FromForm] string name, CancellationToken ct)
+    {
+        await using var stream = file.OpenReadStream();
+        return FromResult(await properties.AddTourSceneAsync(id, name, stream, ct));
+    }
+
+    /// <summary>Renames a room, sets the starting view and replaces its doorway links.</summary>
+    [HttpPut("{id:guid}/tour/scenes/{sceneId:guid}")]
+    [Authorize(Policy = Policies.CanManageProperty)]
+    public async Task<ActionResult<TourSceneDto>> UpdateTourScene(Guid id, Guid sceneId, UpdateTourSceneRequest request, CancellationToken ct) =>
+        FromResult(await properties.UpdateTourSceneAsync(id, sceneId, request, ct));
+
+    [HttpDelete("{id:guid}/tour/scenes/{sceneId:guid}")]
+    [Authorize(Policy = Policies.CanManageProperty)]
+    public async Task<IActionResult> DeleteTourScene(Guid id, Guid sceneId, CancellationToken ct) => FromResult(await properties.DeleteTourSceneAsync(id, sceneId, ct));
+
+    [HttpPut("{id:guid}/tour/order")]
+    [Authorize(Policy = Policies.CanManageProperty)]
+    public async Task<IActionResult> ReorderTour(Guid id, ReorderTourRequest request, CancellationToken ct) =>
+        FromResult(await properties.ReorderTourAsync(id, request.SceneIds, ct));
+
     [HttpDelete("{id:guid}/images/{imageId:guid}")]
     [Authorize(Policy = Policies.CanManageProperty)]
     public async Task<IActionResult> DeleteImage(Guid id, Guid imageId, CancellationToken ct) => FromResult(await properties.DeleteImageAsync(id, imageId, ct));

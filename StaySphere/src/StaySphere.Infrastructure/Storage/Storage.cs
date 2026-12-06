@@ -103,18 +103,69 @@ public sealed class SkiaImageProcessor(ILogger<SkiaImageProcessor> logger) : IIm
     private const int MaxEdge = 2400;
     private const int ThumbEdge = 480;
 
-    public async Task<Result<ProcessedImage>> ProcessAsync(Stream input, CancellationToken cancellationToken)
+    public const int MaxPanoramaBytes = 30 * 1024 * 1024;
+    public const int PanoramaWidth = 4096;
+    public const int MinPanoramaWidth = 2000;
+
+    public async Task<Result<ProcessedImage>> ProcessPanoramaAsync(Stream input, CancellationToken cancellationToken)
+    {
+        var read = await ReadAsync(input, MaxPanoramaBytes, cancellationToken);
+        if (read.IsFailure) return read.Error!;
+        var bytes = read.Value;
+        if (!HasAllowedSignature(bytes)) return Error.Validation("image.type", "Only JPEG, PNG and WebP images are allowed.");
+
+        try
+        {
+            using var codec = SKCodec.Create(new MemoryStream(bytes));
+            if (codec is null) return Error.Validation("image.invalid", "The file is not a valid image.");
+            var (width, height) = (codec.Info.Width, codec.Info.Height);
+            if ((long)width * height > MaxPixels) return Error.Validation("image.dimensions", "Image dimensions are too large (max 8192×4096).");
+            // Equirectangular 360° photos are exactly twice as wide as tall; allow 1% for cameras that crop a few pixels.
+            if (Math.Abs(width - 2.0 * height) > width * 0.01)
+                return Error.Validation("tour.not_360", "That isn't a 360° photo: a 360° panorama is twice as wide as it is tall (e.g. 6000×3000).");
+            if (width < MinPanoramaWidth) return Error.Validation("image.too_small", $"360° photos must be at least {MinPanoramaWidth} pixels wide.");
+
+            using var bitmap = SKBitmap.Decode(codec);
+            if (bitmap is null) return Error.Validation("image.invalid", "The file is not a valid image.");
+            var w = Math.Min(PanoramaWidth, width);
+            var full = EncodeExact(bitmap, w, w / 2, 82);
+            var thumb = EncodeExact(bitmap, 640, 320, 75);
+            return new ProcessedImage(full, thumb, "image/jpeg", ".jpg", w, w / 2);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Panorama decode failed");
+            return Error.Validation("image.invalid", "The file is not a valid image.");
+        }
+    }
+
+    private static byte[] EncodeExact(SKBitmap source, int width, int height, int quality)
+    {
+        using var resized = source.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        using var image = SKImage.FromBitmap(resized);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, quality);
+        return data.ToArray();
+    }
+
+    private static async Task<Result<byte[]>> ReadAsync(Stream input, int maxBytes, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
         int read;
-        while ((read = await input.ReadAsync(chunk, cancellationToken)) > 0)
+        while ((read = await input.ReadAsync(chunk, ct)) > 0)
         {
-            if (buffer.Length + read > MaxBytes) return Error.Validation("image.too_large", "Images must be 10 MB or smaller.");
+            if (buffer.Length + read > maxBytes) return Error.Validation("image.too_large", $"Images must be {maxBytes / 1024 / 1024} MB or smaller.");
             buffer.Write(chunk, 0, read);
         }
 
-        var bytes = buffer.ToArray();
+        return buffer.ToArray();
+    }
+
+    public async Task<Result<ProcessedImage>> ProcessAsync(Stream input, CancellationToken cancellationToken)
+    {
+        var read = await ReadAsync(input, MaxBytes, cancellationToken);
+        if (read.IsFailure) return read.Error!;
+        var bytes = read.Value;
         if (!HasAllowedSignature(bytes)) return Error.Validation("image.type", "Only JPEG, PNG and WebP images are allowed.");
 
         try

@@ -25,6 +25,7 @@ export function PropertyCard({ property, query, highlighted, onHover }: { proper
           <SafeImg src={images[index]} alt={`${property.title} — photo ${index + 1}`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         </Link>
         {property.aiImages && <AiImageBadge className="absolute top-3 left-3" />}
+        {property.hasTour && <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">360° tour</span>}
         <button
           type="button"
           onClick={() => toggle(property.id)}
