@@ -83,6 +83,14 @@ The **RL** column gives the rate-limit policy.
 | POST | /reservations `{propertyId, checkIn, checkOut, guests, quoteId, couponCode}`: creates a **Held** reservation (10 min) | User | ✅ |
 | GET | /reservations (mine as guest) | User | |
 | GET | /reservations/{id} | `CanViewReservation` (guest, host of property, support, admin) | |
+| GET/POST | /wishlists | User | Your group wishlists / create one |
+| GET/PUT/DELETE | /wishlists/{id} | Member (rename/delete: owner) | 404 for non-members |
+| POST, DELETE | /wishlists/{id}/items, /wishlists/{id}/items/{propertyId} | Member (remove: owner or adder) | Adding counts as a 👍 |
+| PUT | /wishlists/{id}/items/{propertyId}/vote `{value: 1, -1, 0}` | Member | 0 clears your vote |
+| GET | /wishlists/invites/{token} | User, RL `auth` | What an invite is for, before joining |
+| POST | /wishlists/join `{token}` | User, RL `auth` | |
+| DELETE | /wishlists/{id}/members/me, /wishlists/{id}/members/{userId} | Member / owner | Leave / remove someone |
+| POST | /wishlists/{id}/invite/rotate | Owner | New link; the old one stops working |
 | GET | /reservations/{id}/trip-plan | Guest (own, confirmed, upcoming), RL `ai` | Day-by-day plan with weather and bookable experience sessions; generated on first view |
 | POST | /reservations/{id}/trip-plan/regenerate | Guest, RL `ai` | Plans the stay again |
 | POST | /reservations/{id}/cancel/preview | Owner. Returns the refund amount from the policy. | |

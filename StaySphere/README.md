@@ -120,6 +120,18 @@ filter stays editable.
   dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
 - Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
 
+## Group wishlists (plan together, vote live)
+
+Under **Group wishlists** in the user menu, guests create a shared list ("Lisbon in June") and send its **invite link**.
+Friends sign in and join; anyone in the group can add listings ("Group wishlist" on any listing page) and vote 👍/👎. The
+list ranks places by score and shows who liked what. **Changes appear live** on everyone's open screen.
+
+- Real time without new trust boundaries: after any change the API tells each member's browsers "WishlistChanged"
+  through the existing SignalR hub; the browser then re-reads the list through the normal, membership-checked API.
+- Only members can see a list (others get 404). The owner can rename it, remove people, delete it and **reset the invite
+  link** (the old one stops working). Up to 20 people and 60 places per list; adding a place counts as liking it.
+- Your personal hearts are now labelled **Saved** to keep them distinct from group lists.
+
 ## Trip planner
 
 Every confirmed, upcoming stay gets a **day-by-day plan** on its trip page: arrival and departure days built around the

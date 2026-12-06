@@ -335,3 +335,23 @@ public sealed class ApplyPricingRequestValidator : AbstractValidator<ApplyPricin
         RuleFor(x => x.WeekendAdjustmentPercent).InclusiveBetween(-50, 200);
     }
 }
+
+public sealed class CreateWishlistRequestValidator : AbstractValidator<Contracts.Engagement.CreateWishlistRequest>
+{
+    public CreateWishlistRequestValidator() => RuleFor(x => x.Name).NotEmpty().MaximumLength(Domain.Engagement.Wishlist.MaxNameLength);
+}
+
+public sealed class RenameWishlistRequestValidator : AbstractValidator<Contracts.Engagement.RenameWishlistRequest>
+{
+    public RenameWishlistRequestValidator() => RuleFor(x => x.Name).NotEmpty().MaximumLength(Domain.Engagement.Wishlist.MaxNameLength);
+}
+
+public sealed class WishlistVoteRequestValidator : AbstractValidator<Contracts.Engagement.WishlistVoteRequest>
+{
+    public WishlistVoteRequestValidator() => RuleFor(x => x.Value).InclusiveBetween(-1, 1);
+}
+
+public sealed class JoinWishlistRequestValidator : AbstractValidator<Contracts.Engagement.JoinWishlistRequest>
+{
+    public JoinWishlistRequestValidator() => RuleFor(x => x.Token).NotEmpty().MaximumLength(40);
+}

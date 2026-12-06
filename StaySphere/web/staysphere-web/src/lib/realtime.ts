@@ -16,7 +16,7 @@ function ensureConnection(): HubConnection {
     .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
     .configureLogging(LogLevel.Warning)
     .build();
-  for (const event of ['ReceiveMessage', 'Notification', 'Typing', 'ReadReceipt']) {
+  for (const event of ['ReceiveMessage', 'Notification', 'Typing', 'ReadReceipt', 'WishlistChanged']) {
     connection.on(event, (...args: unknown[]) => listeners.get(event)?.forEach((h) => h(...args)));
   }
   return connection;
@@ -52,9 +52,16 @@ export function useRealtime() {
       qc.invalidateQueries({ queryKey: ['conversations'] });
       qc.invalidateQueries({ queryKey: ['messages', message.conversationId] });
     });
+    // Another member changed a shared wishlist: refetch it (the push carries only the id; data comes from the API).
+    const offW = onRealtime('WishlistChanged', (p) => {
+      const { wishlistId } = p as { wishlistId: string };
+      qc.invalidateQueries({ queryKey: ['wishlist', wishlistId] });
+      qc.invalidateQueries({ queryKey: ['wishlists'] });
+    });
     return () => {
       offN();
       offM();
+      offW();
     };
   }, [token, qc]);
 

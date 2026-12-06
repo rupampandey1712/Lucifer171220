@@ -38,6 +38,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ReviewInsight> ReviewInsights => Set<ReviewInsight>();
     public DbSet<TripPlan> TripPlans => Set<TripPlan>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
+    public DbSet<Wishlist> Wishlists => Set<Wishlist>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<Notification> Notifications => Set<Notification>();

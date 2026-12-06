@@ -15,3 +15,22 @@ public sealed record MessageAttachmentDto(string FileName, string ContentType, l
 public sealed record AttachmentDownload(Stream Content, string FileName, string ContentType);
 
 public sealed record NotificationDto(Guid Id, string Type, string Title, string Body, string? Link, bool IsRead, DateTimeOffset CreatedAt);
+
+public sealed record WishlistSummaryDto(Guid Id, string Name, string OwnerName, bool IsOwner, int MemberCount, int ItemCount, string? CoverImageUrl);
+
+public sealed record WishlistMemberDto(Guid UserId, string DisplayName, string? AvatarUrl, bool IsOwner);
+
+/// <param name="MyVote">The signed-in member's vote: 1, -1 or 0.</param>
+public sealed record WishlistItemDto(Properties.PropertyCardDto Property, int Score, int Up, int Down, int MyVote, string AddedBy,
+    IReadOnlyList<string> LikedBy, IReadOnlyList<string> DislikedBy, bool CanRemove);
+
+/// <param name="InviteUrl">Link anyone can use to join after signing in; the owner can reset it.</param>
+public sealed record WishlistDto(Guid Id, string Name, bool IsOwner, string InviteUrl, IReadOnlyList<WishlistMemberDto> Members, IReadOnlyList<WishlistItemDto> Items);
+
+public sealed record WishlistInvitePreviewDto(Guid Id, string Name, string OwnerName, int MemberCount, int ItemCount, bool AlreadyMember);
+
+public sealed record CreateWishlistRequest(string Name);
+public sealed record RenameWishlistRequest(string Name);
+public sealed record AddWishlistItemRequest(Guid PropertyId);
+public sealed record WishlistVoteRequest(int Value);
+public sealed record JoinWishlistRequest(string Token);

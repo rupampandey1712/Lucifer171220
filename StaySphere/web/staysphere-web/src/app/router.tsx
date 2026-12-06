@@ -30,6 +30,9 @@ const HostEarningsPage = lazyNamed(() => import('@/features/host/HostPages'), 'H
 const HostPromotionsPage = lazyNamed(() => import('@/features/host/Promotions'), 'HostPromotionsPage');
 const HostVerificationPage = lazyNamed(() => import('@/features/host/Verification'), 'HostVerificationPage');
 const SmartPricingPage = lazyNamed(() => import('@/features/host/SmartPricing'), 'SmartPricingPage');
+const WishlistsPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistsPage');
+const WishlistPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistPage');
+const JoinWishlistPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'JoinWishlistPage');
 const ExperiencesPage = lazyNamed(() => import('@/features/experiences/ExperiencesPages'), 'ExperiencesPage');
 const ExperiencePage = lazyNamed(() => import('@/features/experiences/ExperiencesPages'), 'ExperiencePage');
 const MyExperienceBookings = lazyNamed(() => import('@/features/experiences/ExperiencesPages'), 'MyExperienceBookings');
@@ -69,6 +72,9 @@ export const router = createBrowserRouter([
       { path: '/experiences/:id', element: <ExperiencePage /> },
       { path: '/trips/:id', element: authed(<TripDetailPage />) },
       { path: '/favorites', element: authed(<FavoritesPage />) },
+      { path: '/wishlists', element: authed(<WishlistsPage />) },
+      { path: '/wishlists/join/:token', element: authed(<JoinWishlistPage />) },
+      { path: '/wishlists/:id', element: authed(<WishlistPage />) },
       { path: '/messages', element: authed(<MessagesPage />) },
       { path: '/messages/:conversationId', element: authed(<MessagesPage />) },
       { path: '/notifications', element: authed(<NotificationsPage />) },

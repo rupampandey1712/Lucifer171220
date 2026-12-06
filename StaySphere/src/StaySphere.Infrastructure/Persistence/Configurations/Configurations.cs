@@ -736,3 +736,55 @@ internal sealed class TripPlanConfiguration : IEntityTypeConfiguration<TripPlan>
         b.HasOne<Reservation>().WithOne().HasForeignKey<TripPlan>(x => x.ReservationId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
+{
+    public void Configure(EntityTypeBuilder<Wishlist> b)
+    {
+        b.ToTable("Wishlists", "engagement");
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Name).HasMaxLength(Wishlist.MaxNameLength);
+        b.Property(x => x.InviteToken).HasMaxLength(40);
+        b.HasIndex(x => x.InviteToken).IsUnique();
+        b.HasIndex(x => x.OwnerId);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+
+        b.HasMany(x => x.Members).WithOne().HasForeignKey(m => m.WishlistId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.WishlistId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.HasMany(x => x.Votes).WithOne().HasForeignKey(v => v.WishlistId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Votes).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class WishlistMemberConfiguration : IEntityTypeConfiguration<WishlistMember>
+{
+    public void Configure(EntityTypeBuilder<WishlistMember> b)
+    {
+        b.ToTable("WishlistMembers", "engagement");
+        b.HasKey(x => new { x.WishlistId, x.UserId });
+        b.HasIndex(x => x.UserId);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
+
+internal sealed class WishlistItemConfiguration : IEntityTypeConfiguration<WishlistItem>
+{
+    public void Configure(EntityTypeBuilder<WishlistItem> b)
+    {
+        b.ToTable("WishlistItems", "engagement");
+        b.HasKey(x => new { x.WishlistId, x.PropertyId });
+        b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.NoAction);
+    }
+}
+
+internal sealed class WishlistVoteConfiguration : IEntityTypeConfiguration<WishlistVote>
+{
+    public void Configure(EntityTypeBuilder<WishlistVote> b)
+    {
+        b.ToTable("WishlistVotes", "engagement", t => t.HasCheckConstraint("CK_WishlistVotes_Value", "[Value] IN (-1, 1)"));
+        b.HasKey(x => new { x.WishlistId, x.PropertyId, x.UserId });
+    }
+}

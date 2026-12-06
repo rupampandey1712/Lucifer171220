@@ -867,6 +867,107 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.ToTable("Notifications", "engagement");
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Engagement.Wishlist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("InviteToken")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InviteToken")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("Wishlists", "engagement");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistItem", b =>
+                {
+                    b.Property<Guid>("WishlistId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("AddedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("WishlistId", "PropertyId");
+
+                    b.HasIndex("PropertyId");
+
+                    b.ToTable("WishlistItems", "engagement");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistMember", b =>
+                {
+                    b.Property<Guid>("WishlistId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("WishlistId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WishlistMembers", "engagement");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistVote", b =>
+                {
+                    b.Property<Guid>("WishlistId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("int");
+
+                    b.HasKey("WishlistId", "PropertyId", "UserId");
+
+                    b.ToTable("WishlistVotes", "engagement", t =>
+                        {
+                            t.HasCheckConstraint("CK_WishlistVotes_Value", "[Value] IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Experiences.Experience", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2509,6 +2610,54 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Navigation("Attachment");
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Engagement.Wishlist", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistItem", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Catalog.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("StaySphere.Domain.Engagement.Wishlist", null)
+                        .WithMany("Items")
+                        .HasForeignKey("WishlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistMember", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("StaySphere.Domain.Engagement.Wishlist", null)
+                        .WithMany("Members")
+                        .HasForeignKey("WishlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.WishlistVote", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Engagement.Wishlist", null)
+                        .WithMany("Votes")
+                        .HasForeignKey("WishlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Experiences.Experience", b =>
                 {
                     b.HasOne("StaySphere.Domain.Identity.User", null)
@@ -2662,6 +2811,15 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("StaySphere.Domain.Engagement.Conversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.Wishlist", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Members");
+
+                    b.Navigation("Votes");
                 });
 
             modelBuilder.Entity("StaySphere.Domain.Experiences.Experience", b =>
