@@ -724,3 +724,15 @@ internal sealed class ReviewInsightConfiguration : IEntityTypeConfiguration<Revi
         b.HasOne<Property>().WithOne().HasForeignKey<ReviewInsight>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class TripPlanConfiguration : IEntityTypeConfiguration<TripPlan>
+{
+    public void Configure(EntityTypeBuilder<TripPlan> b)
+    {
+        b.ToTable("TripPlans", "booking");
+        b.HasKey(x => x.ReservationId);
+        b.Property(x => x.PlanJson).HasMaxLength(20_000);
+        b.Property(x => x.Engine).HasMaxLength(30);
+        b.HasOne<Reservation>().WithOne().HasForeignKey<TripPlan>(x => x.ReservationId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

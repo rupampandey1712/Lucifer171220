@@ -4,6 +4,7 @@ import { CalendarCheck2, CheckCircle2, CreditCard, Hourglass, Lock, MessageSquar
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useFeatureFlags } from '@/lib/hooks';
+import { TripPlanSection } from './TripPlan';
 import { api, ApiError, newIdempotencyKey, toQuery } from '@/api/client';
 import type { CancellationPreview, Paged, PaymentDto, ReservationDto } from '@/api/types';
 import { EmptyState, ErrorState, Modal, PageHeader, PageLoader, Skeleton, Spinner, StatusBadge, SafeImg } from '@/components/ui';
@@ -245,6 +246,7 @@ export function TripDetailPage() {
               <Link to={`/support?reservationId=${r.id}`} className="btn-ghost">Get help</Link>
             </div>
           </div>
+          {r.status === 'Confirmed' && r.checkOut >= new Date().toISOString().slice(0, 10) && <TripPlanSection reservationId={r.id} guests={r.guests} />}
         </div>
         <aside><StaySummary r={r} /></aside>
       </div>

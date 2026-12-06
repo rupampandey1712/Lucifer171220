@@ -120,6 +120,21 @@ filter stays editable.
   dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
 - Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
 
+## Trip planner
+
+Every confirmed, upcoming stay gets a **day-by-day plan** on its trip page: arrival and departure days built around the
+listing's check-in and check-out times, morning/afternoon/evening ideas for each full day, the **forecast** when the stay
+is within range (indoor ideas on rainy days), and **StaySphere experiences running during the stay** with a one-click
+"Book for N" button.
+
+- **With an AI key** the configured model writes more varied, local suggestions; **without one** a rules planner fills the
+  days with general ideas and never names places it can't know about.
+- The model only gets trip facts (city, dates, times, guests, forecast, available sessions); no booking ids or personal
+  data. Its plan is validated: one day per date (missing days come from the rules plan), plain capped text, and an
+  experience is linked only if it was offered and runs on that day. Invented "bookings" never become buttons.
+- Generated on first view and stored; "Plan again" refreshes it (AI rate limit). Experiences are only included while the
+  `Experiences` flag is on. Long stays plan the first ten days.
+
 ## Smart pricing for hosts
 
 Hosts open **Listings → Smart pricing** to get a suggested nightly price and weekend adjustment, each with its reasons:

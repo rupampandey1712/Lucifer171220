@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<Search.ISearchInterpreter, Search.SearchInterpreter>();
         services.AddScoped<Reviews.IReviewInsightService, Reviews.ReviewInsightService>();
         services.AddScoped<Booking.IPricingAdvisorService, Booking.PricingAdvisorService>();
+        services.AddScoped<Booking.ITripPlanService, Booking.TripPlanService>();
         services.AddScoped<Experiences.IExperienceService, Experiences.ExperienceService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<ISearchProvider, DatabaseSearchProvider>();

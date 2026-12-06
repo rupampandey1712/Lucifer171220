@@ -63,6 +63,8 @@ export interface WeatherResult { currentTempC?: number | null; currentSummary?: 
 export type InterpretedSearch = S['Search.InterpretedSearchDto'];
 export type ReviewInsights = S['Reviews.ReviewInsightsDto'];
 export type PricingSuggestion = S['Booking.PricingSuggestionDto'];
+export type TripPlan = S['Booking.TripPlanDto'];
+export type TripPlanItem = S['Booking.TripPlanItemDto'];
 export type ExperienceCard = S['Experiences.ExperienceCardDto'];
 export type ExperienceDetail = S['Experiences.ExperienceDetailDto'];
 export type ExperienceSlot = S['Experiences.ExperienceSlotDto'];

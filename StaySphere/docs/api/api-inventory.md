@@ -83,6 +83,8 @@ The **RL** column gives the rate-limit policy.
 | POST | /reservations `{propertyId, checkIn, checkOut, guests, quoteId, couponCode}`: creates a **Held** reservation (10 min) | User | ✅ |
 | GET | /reservations (mine as guest) | User | |
 | GET | /reservations/{id} | `CanViewReservation` (guest, host of property, support, admin) | |
+| GET | /reservations/{id}/trip-plan | Guest (own, confirmed, upcoming), RL `ai` | Day-by-day plan with weather and bookable experience sessions; generated on first view |
+| POST | /reservations/{id}/trip-plan/regenerate | Guest, RL `ai` | Plans the stay again |
 | POST | /reservations/{id}/cancel/preview | Owner. Returns the refund amount from the policy. | |
 | POST | /reservations/{id}/cancel | `CanManageReservation` | ✅ |
 | GET | /host/reservations | Host | |

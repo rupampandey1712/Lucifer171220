@@ -55,3 +55,16 @@ public sealed record PricingSuggestionDto(Guid PropertyId, string Title, string 
 
 /// <summary>The host's choice: usually the suggestion, possibly adjusted. Validated by the normal pricing rules.</summary>
 public sealed record ApplyPricingRequest(decimal BasePrice, decimal WeekendAdjustmentPercent);
+
+/// <param name="When">Morning, Afternoon, Evening, or a time ("15:00") on arrival and departure days.</param>
+/// <param name="ExperienceId">Set when the item is a bookable StaySphere experience session (book it with <paramref name="SlotId"/>).</param>
+public sealed record TripPlanItemDto(string When, string Text, Guid? ExperienceId = null, Guid? SlotId = null, string? ExperienceTitle = null,
+    DateTimeOffset? StartsAt = null, decimal? PricePerGuest = null, string? Currency = null);
+
+/// <param name="Weather">"Light rain, 12–17°C" when the day is within the forecast window.</param>
+public sealed record TripPlanDayDto(DateOnly Date, string Title, string? Weather, IReadOnlyList<TripPlanItemDto> Items);
+
+/// <param name="Engine">"Rules" or the AI provider that wrote it.</param>
+/// <param name="Truncated">True when the stay is longer than the planned days (the first ten are planned).</param>
+public sealed record TripPlanDto(Guid ReservationId, string City, IReadOnlyList<TripPlanDayDto> Days, string Engine, DateTimeOffset GeneratedAt,
+    bool Truncated);

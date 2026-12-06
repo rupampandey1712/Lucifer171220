@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.FeatureManagement;
 using StaySphere.Api.Common;
 using StaySphere.Application.Booking;
 using StaySphere.Application.Payments;
@@ -12,8 +13,21 @@ namespace StaySphere.Api.Controllers;
 
 [Route("api/v{version:apiVersion}/reservations")]
 [Authorize]
-public sealed class ReservationsController(IReservationService reservations, IPaymentService payments) : ApiControllerBase
+public sealed class ReservationsController(IReservationService reservations, IPaymentService payments, ITripPlanService tripPlans,
+    IFeatureManager features) : ApiControllerBase
 {
+    /// <summary>Day-by-day plan for a confirmed, upcoming stay (generated on first view), with bookable experiences when that feature is on.</summary>
+    [HttpGet("{id:guid}/trip-plan")]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
+    public async Task<ActionResult<TripPlanDto>> TripPlan(Guid id, CancellationToken ct) =>
+        FromResult(await tripPlans.GetAsync(id, await features.IsEnabledAsync("Experiences"), ct));
+
+    /// <summary>Plans the stay again (e.g. after the forecast or available experiences changed).</summary>
+    [HttpPost("{id:guid}/trip-plan/regenerate")]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
+    public async Task<ActionResult<TripPlanDto>> RegenerateTripPlan(Guid id, CancellationToken ct) =>
+        FromResult(await tripPlans.RegenerateAsync(id, await features.IsEnabledAsync("Experiences"), ct));
+
     /// <summary>
     /// Creates a 10-minute hold. Requires an Idempotency-Key and the signed quote token from POST /properties/{id}/quote.
     /// Returns 409 if the dates were taken concurrently (database-enforced) or the price changed.

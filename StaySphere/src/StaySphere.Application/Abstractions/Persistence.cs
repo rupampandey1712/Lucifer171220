@@ -42,6 +42,7 @@ public interface IAppDbContext
     DbSet<Promotion> Promotions { get; }
     DbSet<Review> Reviews { get; }
     DbSet<ReviewInsight> ReviewInsights { get; }
+    DbSet<TripPlan> TripPlans { get; }
     DbSet<Favorite> Favorites { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }

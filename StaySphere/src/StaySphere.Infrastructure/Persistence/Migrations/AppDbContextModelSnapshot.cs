@@ -217,6 +217,29 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.ToTable("ReservationStatusHistory", "booking");
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Booking.TripPlan", b =>
+                {
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Engine")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset>("GeneratedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PlanJson")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ReservationId");
+
+                    b.ToTable("TripPlans", "booking");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Catalog.Amenity", b =>
                 {
                     b.Property<string>("Code")
@@ -2311,6 +2334,15 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.HasOne("StaySphere.Domain.Booking.Reservation", null)
                         .WithMany("History")
                         .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Booking.TripPlan", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Booking.Reservation", null)
+                        .WithOne()
+                        .HasForeignKey("StaySphere.Domain.Booking.TripPlan", "ReservationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
