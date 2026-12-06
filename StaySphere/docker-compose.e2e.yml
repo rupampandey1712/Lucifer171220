@@ -1,0 +1,7 @@
+# E2E profile: the whole Playwright suite (and the black-box API tests) sign in from ONE machine, many times a minute.
+# Rate limits are per IP, so scale them up for the test run; they stay enforced, just not at single-user levels.
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+services:
+  api:
+    environment:
+      RateLimiting__Multiplier: "20"

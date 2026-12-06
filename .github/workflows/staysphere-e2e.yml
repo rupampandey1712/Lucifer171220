@@ -15,7 +15,7 @@ jobs:
       - name: Start full stack (docker compose)
         working-directory: StaySphere
         run: |
-          docker compose up -d --build
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
           # Wait for the API (through the web container's proxy); fail with logs instead of testing a dead stack.
           for i in $(seq 1 60); do
             if curl -sf http://localhost:5173/api/v1/features; then echo; echo "API ready"; exit 0; fi

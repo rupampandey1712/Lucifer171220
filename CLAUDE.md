@@ -11,7 +11,8 @@ The project lives in `StaySphere/`. Read `StaySphere/README.md` first, then `Sta
 - Frontend (from `web/staysphere-web`): `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`
 - Regenerate TS API types after changing API contracts (API running on :8081): `npm run gen:api`
 - Full stack: `docker compose up -d --build` → http://localhost:5173
-- E2E (stack running): `npx playwright install chromium && npx playwright test`
+- E2E: start the stack with `docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build` (scales the
+  per-IP rate limits for a test run from one machine), then `npx playwright install chromium && npx playwright test`
 
 ## Architecture rules (enforced by ArchitectureTests)
 - Domain has no dependencies. Business rules live in aggregates (`Reservation`, `Property`, `Payment`, …).
