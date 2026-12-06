@@ -75,6 +75,7 @@ public sealed class PropertiesController(
     IAvailabilityService availability,
     IPricingService pricing,
     IReviewService reviews,
+    IReviewInsightService insights,
     ISearchService search,
     IWeatherService weather,
     IPromotionService promotions) : ApiControllerBase
@@ -177,6 +178,14 @@ public sealed class PropertiesController(
     [AllowAnonymous]
     public async Task<ActionResult<PagedResult<ReviewDto>>> Reviews(Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default) =>
         Ok(await reviews.ListForPropertyAsync(id, page, pageSize, ct));
+
+    /// <summary>"What guests say": a digest of the listing's reviews (204 until it has enough reviews and the digest is built).</summary>
+    [HttpGet("{id:guid}/reviews/insights")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ReviewInsightsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ReviewInsights(Guid id, CancellationToken ct) =>
+        await insights.GetAsync(id, ct) is { } dto ? Ok(dto) : NoContent();
 
     [HttpGet("{id:guid}/reviews/summary")]
     [AllowAnonymous]

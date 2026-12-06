@@ -6819,6 +6819,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/{id}/reviews/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "What guests say": a digest of the listing's reviews (204 until it has enough reviews and the digest is built). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Reviews.ReviewInsightsDto"];
+                        "application/json": components["schemas"]["Reviews.ReviewInsightsDto"];
+                        "text/json": components["schemas"]["Reviews.ReviewInsightsDto"];
+                    };
+                };
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/properties/{id}/reviews/summary": {
         parameters: {
             query?: never;
@@ -7810,6 +7879,7 @@ export interface paths {
                     MinRating?: number;
                     InstantBook?: boolean;
                     PetsAllowed?: boolean;
+                    Tags?: string[];
                     Sort?: components["schemas"]["Search.SearchSort"];
                     Page?: number;
                     PageSize?: number;
@@ -9593,8 +9663,23 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        "Reviews.ReviewInsightsDto": {
+            summary: string;
+            highlights: string[];
+            considerations: string[];
+            tags: components["schemas"]["Reviews.ReviewTagDto"][];
+            /** Format: int32 */
+            reviewCount: number;
+            engine: string;
+            /** Format: date-time */
+            generatedAt: string;
+        };
         "Reviews.ReviewResponseRequest": {
             response: string;
+        };
+        "Reviews.ReviewTagDto": {
+            code: string;
+            label: string;
         };
         "Search.CountryDto": {
             code: string;
@@ -9647,6 +9732,7 @@ export interface components {
             sort: string;
             understood: string[];
             engine: string;
+            tags?: string[] | null;
         };
         "Search.SearchInsightsDto": {
             /** Format: int32 */

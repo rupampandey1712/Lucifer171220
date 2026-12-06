@@ -708,3 +708,19 @@ internal sealed class ExperienceBookingConfiguration : IEntityTypeConfiguration<
         b.HasOne<User>().WithMany().HasForeignKey(x => x.GuestId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class ReviewInsightConfiguration : IEntityTypeConfiguration<ReviewInsight>
+{
+    public void Configure(EntityTypeBuilder<ReviewInsight> b)
+    {
+        b.ToTable("ReviewInsights", "reviews");
+        b.HasKey(x => x.PropertyId);
+        b.Property(x => x.Summary).HasMaxLength(ReviewInsight.MaxSummaryLength);
+        b.Property(x => x.Engine).HasMaxLength(30);
+        // Lists are stored as JSON columns; Tags is queried with OPENJSON by the search filter.
+        b.PrimitiveCollection(x => x.Highlights).HasMaxLength(1000);
+        b.PrimitiveCollection(x => x.Considerations).HasMaxLength(1000);
+        b.PrimitiveCollection(x => x.Tags).HasMaxLength(500);
+        b.HasOne<Property>().WithOne().HasForeignKey<ReviewInsight>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

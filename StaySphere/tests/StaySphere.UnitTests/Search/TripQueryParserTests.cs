@@ -115,3 +115,16 @@ public sealed class TripQueryParserTests
         r.CheckIn.ShouldBeNull();
     }
 }
+
+public sealed class TripQueryParserTagTests
+{
+    [Fact]
+    public void Review_themes_become_tags()
+    {
+        var today = new DateOnly(2027, 3, 10);
+        var r = TripQueryParser.Normalize(TripQueryParser.Parse("somewhere quiet and spotless with a great location and fast wifi", today, []),
+            today, new HashSet<string> { "wifi" }, "Rules");
+        r.Tags.ShouldBe(["quiet", "spotless", "great-location", "fast-wifi"], ignoreOrder: true);
+        r.Understood.ShouldContain("Guests say: quiet");
+    }
+}

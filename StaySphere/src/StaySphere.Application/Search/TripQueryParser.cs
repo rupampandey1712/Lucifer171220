@@ -20,6 +20,7 @@ public sealed record TripFilters
     public bool? PetsAllowed { get; init; }
     public bool? InstantBook { get; init; }
     public string? Sort { get; init; }
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 /// <summary>
@@ -47,6 +48,15 @@ public static partial class TripQueryParser
         ["wheelchair"] = "step-free", ["step-free"] = "step-free", ["accessible"] = "step-free", ["self check-in"] = "self-check-in",
         ["tv"] = "tv", ["heating"] = "heating",
     };
+
+    /// <summary>Words that ask for a review theme ("somewhere quiet and spotless") rather than an amenity.</summary>
+    private static readonly (string Pattern, string Tag)[] TagWords =
+    [
+        (@"\b(quiet|peaceful|calm)\b", "quiet"), (@"\b(clean|spotless)\b", "spotless"), (@"\b(great|good|central|convenient) location\b|\bcentral(ly located)?\b|\bwell[- ]located\b", "great-location"),
+        (@"\b(great|good|amazing|stunning|nice) views?\b|\bwith a view\b", "great-view"), (@"\b(good|great|best) value\b", "good-value"),
+        (@"\b(great|good|friendly|helpful) hosts?\b", "great-host"), (@"\bfamil(y|ies)[- ]friendly\b|\bfor (a |the )?famil(y|ies)\b|\bwith kids\b", "family-friendly"),
+        (@"\b(comfy|comfortable) beds?\b", "comfy-beds"), (@"\b(fast|good|reliable) wi-?fi\b", "fast-wifi"), (@"\beasy check-?in\b", "easy-check-in"),
+    ];
 
     private static readonly (string Pattern, PropertyType Type)[] TypeWords =
     [
@@ -92,6 +102,7 @@ public static partial class TripQueryParser
         {
             Location = FindPlace(text, knownPlaces), CheckIn = checkIn, CheckOut = checkOut, Guests = guests, MinPrice = min, MaxPrice = max,
             PropertyTypes = types, Amenities = amenities, Bedrooms = bedrooms, PetsAllowed = pets, InstantBook = instant, Sort = sort,
+            Tags = TagWords.Where(t => Regex.IsMatch(m, t.Pattern)).Select(t => t.Tag).Distinct().ToList(),
         };
     }
 
@@ -209,6 +220,7 @@ public static partial class TripQueryParser
             .Where(t => t is not null).Select(t => t!).Distinct().Take(3).ToList();
         var amenities = (f.Amenities ?? []).Select(a => a.Trim().ToLowerInvariant()).Where(amenityCodes.Contains).Distinct().Take(8).ToList();
         var bedrooms = f.Bedrooms is >= 1 and <= 20 ? f.Bedrooms : null;
+        var tags = (f.Tags ?? []).Select(t => t.Trim().ToLowerInvariant()).Where(Domain.Reviews.ReviewTags.IsKnown).Distinct().Take(4).ToList();
         var sort = Enum.TryParse<SearchSort>(f.Sort, true, out var s) && s != SearchSort.Distance ? s.ToString() : nameof(SearchSort.Recommended);
 
         var chips = new List<string>();
@@ -221,12 +233,13 @@ public static partial class TripQueryParser
         if (bedrooms is { } bd) chips.Add($"{bd}+ bedroom{(bd == 1 ? "" : "s")}");
         chips.AddRange(types.Select(Humanize));
         chips.AddRange(amenities.Select(a => Humanize(a.Replace('-', ' '))));
+        chips.AddRange(tags.Select(t => $"Guests say: {Domain.Reviews.ReviewTags.Labels[t].ToLowerInvariant()}"));
         if (f.PetsAllowed == true) chips.Add("Pets allowed");
         if (f.InstantBook == true) chips.Add("Instant book");
         if (sort != nameof(SearchSort.Recommended)) chips.Add(sort switch { "PriceLowHigh" => "Cheapest first", "PriceHighLow" => "Priciest first", "Rating" => "Best rated", _ => sort });
 
         return new InterpretedSearchDto(location, ci, co, guests, min, max, types, amenities, bedrooms, f.PetsAllowed == true ? true : null,
-            f.InstantBook == true ? true : null, sort, chips, engine);
+            f.InstantBook == true ? true : null, sort, chips, engine, tags);
     }
 
     private static string Humanize(string s) => s.Length == 0 ? s :

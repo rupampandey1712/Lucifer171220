@@ -2066,6 +2066,50 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Reviews.ReviewInsight", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.PrimitiveCollection<string>("Considerations")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Engine")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset>("GeneratedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.PrimitiveCollection<string>("Highlights")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("LatestReviewAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ReviewCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.PrimitiveCollection<string>("Tags")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("PropertyId");
+
+                    b.ToTable("ReviewInsights", "reviews");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Trust.FraudCheck", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2544,6 +2588,15 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Reviews.ReviewInsight", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Catalog.Property", null)
+                        .WithOne()
+                        .HasForeignKey("StaySphere.Domain.Reviews.ReviewInsight", "PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

@@ -16,6 +16,7 @@ import { humanize, money, prettyDate, shortDate } from '@/lib/format';
 import { useFavorites } from '@/lib/hooks';
 import { useSeo } from '@/lib/seo';
 import { VerifiedHostBadge } from '@/features/host/Verification';
+import { ReviewInsights } from './ReviewInsights';
 import { toast } from '@/lib/toast';
 
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })));
@@ -270,6 +271,7 @@ function Reviews({ propertyId }: { propertyId: string }) {
           ))}
         </div>
       )}
+      <ReviewInsights propertyId={propertyId} />
       <div className="grid gap-8 sm:grid-cols-2">
         {reviews.data?.items.map((r) => (
           <article key={r.id}>

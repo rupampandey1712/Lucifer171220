@@ -20,7 +20,7 @@ const EXAMPLES = [
 export function searchUrl(r: InterpretedSearch): string {
   return `/search${toQuery({
     location: r.location, checkIn: r.checkIn, checkOut: r.checkOut, guests: r.guests, minPrice: r.minPrice, maxPrice: r.maxPrice,
-    propertyTypes: r.propertyTypes, amenities: r.amenities, bedrooms: r.bedrooms, petsAllowed: r.petsAllowed || undefined,
+    propertyTypes: r.propertyTypes, amenities: r.amenities, tags: r.tags ?? undefined, bedrooms: r.bedrooms, petsAllowed: r.petsAllowed || undefined,
     instantBook: r.instantBook || undefined, sort: r.sort === 'Recommended' ? undefined : r.sort,
   })}`;
 }

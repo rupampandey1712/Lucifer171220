@@ -41,6 +41,7 @@ public interface IAppDbContext
     DbSet<Coupon> Coupons { get; }
     DbSet<Promotion> Promotions { get; }
     DbSet<Review> Reviews { get; }
+    DbSet<ReviewInsight> ReviewInsights { get; }
     DbSet<Favorite> Favorites { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }

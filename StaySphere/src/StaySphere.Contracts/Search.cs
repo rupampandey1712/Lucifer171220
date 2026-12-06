@@ -36,6 +36,8 @@ public sealed record SearchPropertiesQuery
     public double? MinRating { get; init; }
     public bool? InstantBook { get; init; }
     public bool? PetsAllowed { get; init; }
+    /// <summary>Review themes ("Guests say"), e.g. spotless, quiet, great-location. Listings must have all of them.</summary>
+    public IReadOnlyList<string>? Tags { get; init; }
     public SearchSort Sort { get; init; } = SearchSort.Recommended;
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
@@ -62,4 +64,4 @@ public sealed record InterpretSearchRequest(string Query);
 /// <param name="Engine">Which interpreter produced it: the configured AI provider (e.g. "Gemini") or "Rules".</param>
 public sealed record InterpretedSearchDto(string? Location, DateOnly? CheckIn, DateOnly? CheckOut, int? Guests, decimal? MinPrice, decimal? MaxPrice,
     IReadOnlyList<string> PropertyTypes, IReadOnlyList<string> Amenities, int? Bedrooms, bool? PetsAllowed, bool? InstantBook, string Sort,
-    IReadOnlyList<string> Understood, string Engine);
+    IReadOnlyList<string> Understood, string Engine, IReadOnlyList<string>? Tags = null);

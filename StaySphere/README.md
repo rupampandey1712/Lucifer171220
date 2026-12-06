@@ -120,6 +120,20 @@ filter stays editable.
   dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
 - Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
 
+## Review summaries ("What guests say")
+
+Each listing with 3+ reviews gets a digest above its reviews: a two-sentence summary, up to four things **guests love**,
+up to three things **worth knowing**, and tags such as *Spotless*, *Quiet* or *Great location*. Guests can filter search
+by those tags ("Guests say: Spotless"), and natural-language search maps words like "quiet" or "clean" onto them.
+
+- Built by the `review-insights` background job (every 30 minutes, and right after start-up) for listings whose reviews
+  changed — never during a page request.
+- **With an AI key** the configured model writes it; **without one** a rules summariser counts what reviews praise and
+  criticise and blends in the sub-ratings, wording points honestly ("One guest mentioned…" vs "3 guests mention…").
+- Reviews are written by guests, so they are **untrusted model input**: contact details are redacted, names are never
+  sent, the model is told to ignore instructions inside reviews, and its output is limited to plain text and the fixed tag list.
+  AI-written digests are labelled "AI summary".
+
 ## Better-looking demo photos (Gemini, optional)
 
 The seeded listings start with random placeholder photos (picsum.photos). You can replace them once with AI-generated

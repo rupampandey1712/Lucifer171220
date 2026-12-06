@@ -179,6 +179,8 @@ public sealed class DatabaseSearchProvider(IAppDbContext db) : ISearchProvider
         if (q.MinRating is > 0) query = query.Where(p => p.RatingAverage >= q.MinRating);
         if (q.InstantBook == true) query = query.Where(p => p.InstantBook);
         if (q.PetsAllowed == true) query = query.Where(p => p.PetsAllowed);
+        foreach (var tag in (q.Tags ?? []).Select(t => t.ToLowerInvariant()).Where(Domain.Reviews.ReviewTags.IsKnown).Distinct())
+            query = query.Where(p => db.ReviewInsights.Any(i => i.PropertyId == p.Id && i.Tags.Contains(tag)));
         foreach (var code in q.Amenities ?? [])
         {
             var c = code.ToLowerInvariant();

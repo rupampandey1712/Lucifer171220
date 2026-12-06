@@ -14,6 +14,7 @@ import { humanize, pluralize } from '@/lib/format';
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })));
 
 const TYPES = ['Apartment', 'House', 'Villa', 'Cabin', 'Cottage', 'GuestHouse', 'Hotel', 'Hostel', 'BedAndBreakfast', 'UniqueStay', 'FarmStay', 'Resort'];
+const GUEST_SAYS: [string, string][] = [['spotless', 'Spotless'], ['quiet', 'Quiet'], ['great-location', 'Great location'], ['great-host', 'Great host']];
 const SORTS: [string, string][] = [['Recommended', 'Recommended'], ['PriceLowHigh', 'Price: low to high'], ['PriceHighLow', 'Price: high to low'], ['Rating', 'Top rated'], ['MostReviewed', 'Most reviewed'], ['Newest', 'Newest']];
 
 export function SearchPage() {
@@ -25,7 +26,7 @@ export function SearchPage() {
   const query = useMemo(() => {
     const q: Record<string, unknown> = {};
     params.forEach((v, k) => {
-      if (k === 'amenities' || k === 'propertyTypes') q[k] = params.getAll(k);
+      if (k === 'amenities' || k === 'propertyTypes' || k === 'tags') q[k] = params.getAll(k);
       else q[k] = v;
     });
     return q;
@@ -51,7 +52,7 @@ export function SearchPage() {
 
   const carry = toQuery({ checkIn: params.get('checkIn'), checkOut: params.get('checkOut'), guests: params.get('guests') });
   const points = (result.data?.items ?? []).filter((p) => p.latitude != null).map((p) => ({ id: p.id, lat: p.latitude!, lng: p.longitude!, price: p.nightlyPrice, currency: p.currency, title: p.title, image: p.imageUrls[0] }));
-  const activeFilters = ['minPrice', 'maxPrice', 'bedrooms', 'beds', 'bathrooms', 'minRating', 'instantBook', 'petsAllowed', 'roomType'].filter((k) => params.get(k)).length + params.getAll('amenities').length + params.getAll('propertyTypes').length;
+  const activeFilters = ['minPrice', 'maxPrice', 'bedrooms', 'beds', 'bathrooms', 'minRating', 'instantBook', 'petsAllowed', 'roomType'].filter((k) => params.get(k)).length + params.getAll('amenities').length + params.getAll('propertyTypes').length + params.getAll('tags').length;
 
   return (
     <div>
@@ -70,6 +71,11 @@ export function SearchPage() {
               return <button key={a} className={clsx('chip', on && 'chip-active')} aria-pressed={on} onClick={() => update({ amenities: on ? params.getAll('amenities').filter((x) => x !== a) : [...params.getAll('amenities'), a] })}>{humanize(a)}</button>;
             })}
             <button className={clsx('chip', params.get('instantBook') && 'chip-active')} onClick={() => update({ instantBook: params.get('instantBook') ? undefined : 'true' })}>Instant book</button>
+            <span className="ml-1 text-xs text-slate-500">Guests say:</span>
+            {GUEST_SAYS.map(([code, label]) => {
+              const on = params.getAll('tags').includes(code);
+              return <button key={code} className={clsx('chip', on && 'chip-active')} aria-pressed={on} onClick={() => update({ tags: on ? params.getAll('tags').filter((x) => x !== code) : [...params.getAll('tags'), code] })}>{label}</button>;
+            })}
             <label className="ml-auto flex items-center gap-2 text-sm">
               <span className="text-slate-600">Sort</span>
               <select className="input !w-auto !py-1.5" value={params.get('sort') ?? 'Recommended'} onChange={(e) => update({ sort: e.target.value })}>
@@ -89,8 +95,13 @@ export function SearchPage() {
           {result.isError ? <ErrorState error={result.error} onRetry={() => result.refetch()} />
             : result.isLoading ? <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <PropertyCardSkeleton key={i} />)}</div>
             : result.data!.items.length === 0 ? (
-              <EmptyState title="No exact matches" description="Try changing or removing some of your filters, adjusting your dates or zooming out on the map."
-                action={<button className="btn-secondary" onClick={() => setParams(params.get('location') ? { location: params.get('location')! } : {})}>Clear filters</button>} />
+              params.getAll('tags').length > 0 ? (
+                <EmptyState title="No stays match what guests say" description="Not enough reviews mention that here yet. Your other filters may still find good places."
+                  action={<button className="btn-secondary" onClick={() => update({ tags: [] })}>Ignore "Guests say" filters</button>} />
+              ) : (
+                <EmptyState title="No exact matches" description="Try changing or removing some of your filters, adjusting your dates or zooming out on the map."
+                  action={<button className="btn-secondary" onClick={() => setParams(params.get('location') ? { location: params.get('location')! } : {})}>Clear filters</button>} />
+              )
             ) : (
               <>
                 <div className={clsx('grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3', result.isFetching && 'opacity-70 transition')}>
