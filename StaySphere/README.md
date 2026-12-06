@@ -107,6 +107,19 @@ EXTERNAL_SERVICES_MODE=Live docker compose up -d api
 docker compose -f docker-compose.yml -f docker-compose.wiremock.yml up -d
 ```
 
+## Natural-language search
+
+Under the search bar, guests can describe a trip in their own words: *"quiet flat in Lisbon for 4 under €150 with
+parking, first week of June"*. `POST /api/v1/search/interpret` turns that into the normal search filters (place, dates,
+guests, budget, property type, amenities, pets, sort) and the results page shows a **"Searching for: …"** banner; every
+filter stays editable.
+
+- **With an AI key** it uses the configured model (Gemini by default) with structured JSON output. **Without one** (or if
+  the model fails or takes over 8 s) a built-in rules parser answers instead, so the feature always works.
+- The model's answer is **untrusted**: unknown property types and amenity codes are dropped, numbers are clamped and
+  dates must be a future stay of 1–90 nights. A prompt-injection attempt can at most produce valid, harmless filters.
+- Results are cached per query and day, so repeating a search costs no model calls. The endpoint uses the AI rate limit.
+
 ## Better-looking demo photos (Gemini, optional)
 
 The seeded listings start with random placeholder photos (picsum.photos). You can replace them once with AI-generated

@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<ISeoService, SeoService>();
         services.AddScoped<IDemoImageService, DemoImageService>();
+        services.AddScoped<Search.ISearchInterpreter, Search.SearchInterpreter>();
         services.AddScoped<Experiences.IExperienceService, Experiences.ExperienceService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<ISearchProvider, DatabaseSearchProvider>();

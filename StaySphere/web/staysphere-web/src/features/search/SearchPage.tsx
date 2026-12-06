@@ -6,9 +6,10 @@ import { useSearchParams } from 'react-router';
 import { api, toQuery } from '@/api/client';
 import type { AmenityDto, Paged, PropertyCard as Card } from '@/api/types';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/PropertyCard';
+import { NaturalSearchBox, UnderstoodBanner } from '@/components/NaturalSearchBox';
 import { SearchBar } from '@/components/SearchBar';
 import { EmptyState, ErrorState, Modal, Pagination, Skeleton } from '@/components/ui';
-import { humanize } from '@/lib/format';
+import { humanize, pluralize } from '@/lib/format';
 
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })));
 
@@ -57,6 +58,7 @@ export function SearchPage() {
       <div className="border-b border-slate-200 bg-white py-4">
         <div className="container-page flex flex-col items-center gap-4">
           <SearchBar compact initial={{ location: params.get('location') ?? '', checkIn: params.get('checkIn') ?? '', checkOut: params.get('checkOut') ?? '', guests: Number(params.get('guests') ?? 1) }} />
+          <NaturalSearchBox variant="compact" />
           <div className="flex w-full flex-wrap items-center gap-2">
             <button className={clsx('chip', activeFilters > 0 && 'chip-active')} onClick={() => setFiltersOpen(true)}><SlidersHorizontal className="h-4 w-4" /> Filters{activeFilters > 0 && ` (${activeFilters})`}</button>
             {['Apartment', 'House', 'Villa', 'Cabin'].map((t) => {
@@ -78,10 +80,11 @@ export function SearchPage() {
         </div>
       </div>
 
+      <UnderstoodBanner />
       <div className="container-page grid gap-8 py-6 lg:grid-cols-[1fr_minmax(380px,40%)]">
         <section className={clsx(showMap && 'hidden lg:block')} aria-live="polite">
           <p className="mb-4 text-sm font-medium text-slate-700">
-            {result.isLoading ? <Skeleton className="h-4 w-40" /> : `${result.data?.totalCount ?? 0} stays${params.get('location') ? ` in ${params.get('location')}` : ''}`}
+            {result.isLoading ? <Skeleton className="h-4 w-40" /> : `${pluralize(result.data?.totalCount ?? 0, 'stay')}${params.get('location') ? ` in ${params.get('location')}` : ''}`}
           </p>
           {result.isError ? <ErrorState error={result.error} onRetry={() => result.refetch()} />
             : result.isLoading ? <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <PropertyCardSkeleton key={i} />)}</div>

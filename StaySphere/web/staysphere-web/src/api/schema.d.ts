@@ -7710,6 +7710,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/interpret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turns a plain-language trip description ("quiet flat in Lisbon for 4 under 150 with parking, first week of June") into
+         *     validated filters for GET /search/properties. Uses the configured AI model, or a rules parser when none is set up.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Search.InterpretSearchRequest"];
+                    "text/json": components["schemas"]["Search.InterpretSearchRequest"];
+                    "application/*+json": components["schemas"]["Search.InterpretSearchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Search.InterpretedSearchDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/properties": {
         parameters: {
             query?: never;
@@ -9555,6 +9622,31 @@ export interface components {
             city?: string | null;
             country?: string | null;
             countryCode?: string | null;
+        };
+        "Search.InterpretSearchRequest": {
+            query: string;
+        };
+        "Search.InterpretedSearchDto": {
+            location?: string | null;
+            /** Format: date */
+            checkIn?: string | null;
+            /** Format: date */
+            checkOut?: string | null;
+            /** Format: int32 */
+            guests?: number | null;
+            /** Format: double */
+            minPrice?: number | null;
+            /** Format: double */
+            maxPrice?: number | null;
+            propertyTypes: string[];
+            amenities: string[];
+            /** Format: int32 */
+            bedrooms?: number | null;
+            petsAllowed?: boolean | null;
+            instantBook?: boolean | null;
+            sort: string;
+            understood: string[];
+            engine: string;
         };
         "Search.SearchInsightsDto": {
             /** Format: int32 */

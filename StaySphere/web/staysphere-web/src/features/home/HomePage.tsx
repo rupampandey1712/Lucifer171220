@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { api, toQuery } from '@/api/client';
 import type { DestinationDto, Paged, PropertyCard as Card } from '@/api/types';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/PropertyCard';
+import { NaturalSearchBox } from '@/components/NaturalSearchBox';
 import { SearchBar } from '@/components/SearchBar';
 import { ErrorState, SafeImg } from '@/components/ui';
 
@@ -38,6 +39,7 @@ export function HomePage() {
           <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl">Find your next stay</h1>
           <p className="mt-4 max-w-2xl text-lg text-teal-50">Apartments, cabins, villas and one-of-a-kind homes in {destinations.data?.length ?? 'dozens of'} destinations — hosted by real people.</p>
           <div className="mt-10 text-slate-900"><SearchBar /></div>
+          <div className="mt-5"><NaturalSearchBox /></div>
           <p className="mt-4 flex items-center gap-2 text-sm text-teal-50"><Sparkles className="h-4 w-4" /> Try the AI travel assistant (bottom right) — "family-friendly place in Goa for 4 under ₹8,000".</p>
         </div>
       </section>

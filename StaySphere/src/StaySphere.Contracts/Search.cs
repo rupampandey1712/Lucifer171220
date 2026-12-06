@@ -53,3 +53,13 @@ public sealed record SearchTermDto(string Location, int Searches);
 
 /// <summary>Anonymised demand over the last <paramref name="Days"/> days. Terms searched fewer than 3 times are never shown.</summary>
 public sealed record SearchInsightsDto(int Days, int TotalSearches, IReadOnlyList<SearchTermDto> TopDestinations, IReadOnlyList<SearchTermDto> ZeroResultSearches);
+
+/// <param name="Query">What the guest typed, e.g. "quiet flat in Lisbon for 4 under €150 with parking, first week of June".</param>
+public sealed record InterpretSearchRequest(string Query);
+
+/// <summary>Search filters understood from a plain-language request. Every field is validated server-side.</summary>
+/// <param name="Understood">Short human-readable chips of what was understood ("Lisbon", "4 guests", "Up to 150/night").</param>
+/// <param name="Engine">Which interpreter produced it: the configured AI provider (e.g. "Gemini") or "Rules".</param>
+public sealed record InterpretedSearchDto(string? Location, DateOnly? CheckIn, DateOnly? CheckOut, int? Guests, decimal? MinPrice, decimal? MaxPrice,
+    IReadOnlyList<string> PropertyTypes, IReadOnlyList<string> Amenities, int? Bedrooms, bool? PetsAllowed, bool? InstantBook, string Sort,
+    IReadOnlyList<string> Understood, string Engine);

@@ -206,8 +206,18 @@ public sealed class PropertiesController(
 [Route("api/v{version:apiVersion}/search")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Anonymous)]
-public sealed class SearchController(ISearchService search) : ApiControllerBase
+public sealed class SearchController(ISearchService search, ISearchInterpreter interpreter) : ApiControllerBase
 {
+    /// <summary>
+    /// Turns a plain-language trip description ("quiet flat in Lisbon for 4 under 150 with parking, first week of June") into
+    /// validated filters for GET /search/properties. Uses the configured AI model, or a rules parser when none is set up.
+    /// </summary>
+    [HttpPost("interpret")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
+    public async Task<ActionResult<InterpretedSearchDto>> Interpret(InterpretSearchRequest request, CancellationToken ct) =>
+        Ok(await interpreter.InterpretAsync(request.Query, ct));
+
     /// <summary>Search published stays. Supports text location, radius, map bounds, dates, filters, sorting and paging.</summary>
     [HttpGet("properties")]
     public async Task<ActionResult<PagedResult<PropertyCardDto>>> Search([FromQuery] SearchPropertiesQuery query, CancellationToken ct) =>

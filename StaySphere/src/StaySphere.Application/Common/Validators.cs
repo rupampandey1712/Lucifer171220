@@ -317,3 +317,12 @@ public sealed class BookExperienceRequestValidator : AbstractValidator<Contracts
         RuleFor(x => x.Guests).InclusiveBetween(1, Domain.Experiences.Experience.MaxGroupSize);
     }
 }
+
+public sealed class InterpretSearchRequestValidator : AbstractValidator<Contracts.Search.InterpretSearchRequest>
+{
+    public InterpretSearchRequestValidator()
+    {
+        RuleFor(x => x.Query).NotEmpty().MaximumLength(Search.TripQueryParser.MaxQueryLength)
+            .WithMessage($"Describe your trip in up to {Search.TripQueryParser.MaxQueryLength} characters.");
+    }
+}
