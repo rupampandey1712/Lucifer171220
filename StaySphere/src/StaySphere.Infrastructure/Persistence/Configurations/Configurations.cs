@@ -787,6 +787,22 @@ internal sealed class TripPlanConfiguration : IEntityTypeConfiguration<TripPlan>
     }
 }
 
+internal sealed class PriceAlertConfiguration : IEntityTypeConfiguration<PriceAlert>
+{
+    public void Configure(EntityTypeBuilder<PriceAlert> b)
+    {
+        b.ToTable("PriceAlerts", "engagement", t => t.HasCheckConstraint("CK_PriceAlerts_Dates", "[CheckOut] > [CheckIn]"));
+        b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        // One live watch per stay per user; the job walks active alerts oldest-checked first.
+        b.HasIndex(x => new { x.UserId, x.PropertyId, x.CheckIn, x.CheckOut }).IsUnique().HasFilter("[Status] = 'Active'");
+        b.HasIndex(x => new { x.Status, x.LastCheckedAt }).HasFilter("[Status] = 'Active'");
+        b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        b.Ignore(x => x.DomainEvents);
+    }
+}
+
 internal sealed class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
 {
     public void Configure(EntityTypeBuilder<Wishlist> b)

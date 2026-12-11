@@ -137,6 +137,20 @@ a room bar jumps anywhere. Search has a **360° tour** filter and cards show a b
 - Viewer: [Photo Sphere Viewer](https://photo-sphere-viewer.js.org) with its virtual-tour, markers and gyroscope plugins,
   loaded only when a tour is opened (three.js is in its own chunk).
 
+## Price alerts
+
+Pick dates on any listing and choose **Watch price for these dates** (optionally with a target total). The
+`price-alerts` job re-quotes each watched stay at most hourly with the same server-side pricing as checkout (seasonal
+prices, discounts, promotions, fees and taxes) and emails you when:
+
+- the total drops **at least 5% below the last price we told you about** (so a price bouncing up and down can't spam
+  you), or falls under your target; or
+- dates that were **unavailable open up** (for example after a cancellation).
+
+A cheaper price for dates you can't book isn't news. Stays shared by several watchers are quoted once per run. Alerts
+expire at check-in, end if the listing stops being bookable, and are listed under **Price alerts** in the user menu
+(current price, the drop since you started, lowest seen). Up to 20 per person; hosts can't watch their own listings.
+
 ## Split the cost with friends
 
 On a confirmed trip, **Split the cost** invites up to 9 friends by email. StaySphere splits the total evenly (rounded down

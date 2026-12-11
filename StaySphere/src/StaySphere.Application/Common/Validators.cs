@@ -389,3 +389,14 @@ public sealed class CreateSplitPaymentRequestValidator : AbstractValidator<Creat
         RuleForEach(x => x.Emails).NotEmpty().MaximumLength(256).EmailAddress();
     }
 }
+
+public sealed class CreatePriceAlertRequestValidator : AbstractValidator<CreatePriceAlertRequest>
+{
+    public CreatePriceAlertRequestValidator()
+    {
+        RuleFor(x => x.PropertyId).NotEmpty();
+        RuleFor(x => x.CheckOut).GreaterThan(x => x.CheckIn);
+        RuleFor(x => x.Guests).InclusiveBetween(1, 50);
+        RuleFor(x => x.TargetTotal).GreaterThan(0).LessThanOrEqualTo(10_000_000).When(x => x.TargetTotal is not null);
+    }
+}

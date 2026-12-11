@@ -226,3 +226,27 @@ public sealed class SplitPaymentNotificationHandler(
 
     private static string Money(decimal amount, string currency) => string.Create(CultureInfo.InvariantCulture, $"{currency} {amount:N2}");
 }
+
+/// <summary>Price alert news: the watched stay got cheaper, or its dates opened up.</summary>
+public sealed class PriceAlertNotificationHandler(INotificationService notifications, IAppDbContext db) : IIntegrationEventHandler<PriceAlertTriggeredEvent>
+{
+    public async Task HandleAsync(PriceAlertTriggeredEvent e, CancellationToken ct)
+    {
+        var title = await db.Properties.AsNoTracking().Where(p => p.Id == e.PropertyId).Select(p => p.Title).FirstOrDefaultAsync(ct);
+        if (title is null) return;
+        var dates = $"{e.CheckIn:d MMM} – {e.CheckOut:d MMM yyyy}";
+        var link = $"/property/{e.PropertyId}?checkIn={e.CheckIn:yyyy-MM-dd}&checkOut={e.CheckOut:yyyy-MM-dd}&guests={e.Guests}";
+        var total = string.Create(CultureInfo.InvariantCulture, $"{e.Currency} {e.NewTotal:N2}");
+        if (e.Trigger == "PriceDrop")
+        {
+            var was = string.Create(CultureInfo.InvariantCulture, $"{e.Currency} {e.PreviousTotal:N2}");
+            await notifications.NotifyAsync(e.UserId, "price.dropped", $"Price drop: {title}",
+                $"Your stay ({dates}) is now {total}, down from {was}. Prices can change, so book soon if it suits you.", link, ct, email: true);
+        }
+        else
+        {
+            await notifications.NotifyAsync(e.UserId, "price.available", $"Your dates opened up: {title}",
+                $"{dates} can be booked again, for {total}.", link, ct, email: true);
+        }
+    }
+}

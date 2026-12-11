@@ -26,6 +26,7 @@ public sealed class ScheduledJobs(IServiceScopeFactory scopes, ILogger<Scheduled
         new("checkin-reminders", TimeSpan.FromHours(1), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().SendCheckInRemindersAsync(ct)),
         new("review-reminders", TimeSpan.FromHours(6), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().SendReviewRemindersAsync(ct)),
         new("identity-checks", TimeSpan.FromMinutes(15), (sp, ct) => sp.GetRequiredService<IHostVerificationService>().ReconcileDocumentChecksAsync(ct)),
+        new("price-alerts", TimeSpan.FromMinutes(15), (sp, ct) => sp.GetRequiredService<Application.Engagement.IPriceAlertService>().CheckDueAsync(ct)),
         new("review-insights", TimeSpan.FromMinutes(30), (sp, ct) => sp.GetRequiredService<Application.Reviews.IReviewInsightService>().RefreshStaleAsync(ct)),
         new("cleanup", TimeSpan.FromHours(6), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().CleanupAsync(ct)),
     ];

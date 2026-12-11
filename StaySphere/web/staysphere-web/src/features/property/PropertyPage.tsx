@@ -12,6 +12,7 @@ import { GuestSelector } from '@/components/SearchBar';
 import { ImageGallery } from '@/components/ImageGallery';
 import { ErrorState, Modal, PageLoader, Rating, Skeleton, Spinner } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
+import { WatchPriceButton } from '@/features/alerts/PriceAlerts';
 import { humanize, money, prettyDate, shortDate } from '@/lib/format';
 import { useFavorites } from '@/lib/hooks';
 import { useSeo } from '@/lib/seo';
@@ -244,6 +245,7 @@ function BookingWidget({ p, checkIn, checkOut, onDates }: { p: PropertyDetail; c
       <button className="btn-accent mt-4 w-full !py-3 text-base" disabled={!ready || !quote.data?.available || reserve.isPending || quote.isFetching} onClick={onReserve}>
         {reserve.isPending && <Spinner className="h-4 w-4" />} {!ready ? 'Check availability' : p.instantBook ? 'Reserve' : 'Request to book'}
       </button>
+      {ready && <WatchPriceButton propertyId={p.id} checkIn={checkIn} checkOut={checkOut} guests={guests} total={quote.data?.total} currency={quote.data?.currency ?? p.currency} />}
       {ready && <p className="mt-2 text-center text-sm text-slate-500">{p.instantBook
         ? "You won't be charged yet — dates are held for 10 minutes"
         : `${p.host.displayName} reviews requests within 24 hours. Your card is only charged if they accept.`}</p>}

@@ -38,6 +38,7 @@ public static class DomainEventMapper
         PaymentSucceededDomainEvent x => new PaymentSucceededEvent(x.PaymentId, x.ReservationId, x.PayerId, x.Amount, x.Currency),
         PaymentFailedDomainEvent x => new PaymentFailedEvent(x.PaymentId, x.ReservationId, x.PayerId, x.Reason),
         RefundCompletedDomainEvent x => new RefundCompletedEvent(x.PaymentId, x.ReservationId, x.PayerId, x.Amount, x.Currency),
+        PriceAlertTriggeredDomainEvent x => new PriceAlertTriggeredEvent(x.AlertId, x.UserId, x.PropertyId, x.CheckIn, x.CheckOut, x.Guests, x.PreviousTotal, x.NewTotal, x.Currency, x.Trigger.ToString()),
         SplitShareInvitedDomainEvent x => new SplitShareInvitedEvent(x.SplitPaymentId, x.ShareId, x.ReservationId, x.OrganizerId, x.Email, x.Amount, x.Currency),
         SplitSharePaidDomainEvent x => new SplitSharePaidEvent(x.SplitPaymentId, x.ShareId, x.ReservationId, x.OrganizerId, x.PayerId, x.Amount, x.Currency),
         SplitShareRefundedDomainEvent x => new SplitShareRefundedEvent(x.SplitPaymentId, x.ShareId, x.ReservationId, x.PayerId, x.Amount, x.Currency),

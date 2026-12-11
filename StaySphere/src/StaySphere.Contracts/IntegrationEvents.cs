@@ -36,3 +36,4 @@ public sealed record MessageSentEvent(Guid ConversationId, Guid MessageId, Guid 
 public sealed record SplitShareInvitedEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid OrganizerId, string Email, decimal Amount, string Currency) : IntegrationEvent;
 public sealed record SplitSharePaidEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid OrganizerId, Guid PayerId, decimal Amount, string Currency) : IntegrationEvent;
 public sealed record SplitShareRefundedEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid PayerId, decimal Amount, string Currency) : IntegrationEvent;
+public sealed record PriceAlertTriggeredEvent(Guid AlertId, Guid UserId, Guid PropertyId, DateOnly CheckIn, DateOnly CheckOut, int Guests, decimal PreviousTotal, decimal NewTotal, string Currency, string Trigger) : IntegrationEvent;

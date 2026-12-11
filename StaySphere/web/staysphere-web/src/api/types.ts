@@ -78,3 +78,4 @@ export type ExperienceBooking = S['Experiences.ExperienceBookingDto'];
 export type SplitPayment = S['Payments.SplitPaymentDto'];
 export type SplitShare = S['Payments.SplitShareDto'];
 export type MySplitShare = S['Payments.MySplitShareDto'];
+export type PriceAlert = S['Engagement.PriceAlertDto'];

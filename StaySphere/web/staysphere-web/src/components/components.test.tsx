@@ -91,3 +91,19 @@ describe('states', () => {
     expect(screen.getByText('Payment Pending').className).toContain('amber');
   });
 });
+
+describe('Modal focus', () => {
+  it('keeps focus in a controlled field while typing (onClose changes every render)', async () => {
+    const { useState } = await import('react');
+    const { Modal } = await import('./ui');
+    function Harness() {
+      const [v, setV] = useState('');
+      return <Modal open onClose={() => setV('')} title="T"><label htmlFor="f">Field</label><input id="f" value={v} onChange={(e) => setV(e.target.value)} /></Modal>;
+    }
+    const { render: r, screen: s } = await import('@testing-library/react');
+    const userEvent = (await import('@testing-library/user-event')).default;
+    r(<Harness />);
+    await userEvent.type(s.getByLabelText('Field'), '450');
+    expect(s.getByLabelText('Field')).toHaveValue('450');
+  });
+});

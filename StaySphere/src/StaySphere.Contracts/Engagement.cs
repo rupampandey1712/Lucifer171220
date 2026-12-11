@@ -34,3 +34,10 @@ public sealed record RenameWishlistRequest(string Name);
 public sealed record AddWishlistItemRequest(Guid PropertyId);
 public sealed record WishlistVoteRequest(int Value);
 public sealed record JoinWishlistRequest(string Token);
+
+/// <summary>Watch a stay's price. The price itself is always quoted server-side.</summary>
+public sealed record CreatePriceAlertRequest(Guid PropertyId, DateOnly CheckIn, DateOnly CheckOut, int Guests, decimal? TargetTotal);
+
+public sealed record PriceAlertDto(Guid Id, Guid PropertyId, string PropertyTitle, string? PropertyImageUrl, string City, DateOnly CheckIn,
+    DateOnly CheckOut, int Guests, string Currency, decimal BaselineTotal, decimal CurrentTotal, decimal LowestTotal, decimal? TargetTotal,
+    bool Available, string Status, DateTimeOffset LastCheckedAt, DateTimeOffset CreatedAt);

@@ -92,6 +92,8 @@ The **RL** column gives the rate-limit policy.
 | DELETE | /reservations/{id}/split/shares/{shareId} | Organizer | Withdraw an unpaid invitation |
 | GET | /split-shares | User | Shares sent to your account's email |
 | POST | /split-shares/{shareId}/pay | Invited friend | Pay a share with a provider token; 402 declined, `Processing` = awaiting provider |
+| GET, POST | /price-alerts | User | Your price alerts / watch a stay (idempotent per stay; optional target total) |
+| DELETE | /price-alerts/{id} | Owner | Stop watching |
 | GET/POST | /wishlists | User | Your group wishlists / create one |
 | GET/PUT/DELETE | /wishlists/{id} | Member (rename/delete: owner) | 404 for non-members |
 | POST, DELETE | /wishlists/{id}/items, /wishlists/{id}/items/{propertyId} | Member (remove: owner or adder) | Adding counts as a 👍 |

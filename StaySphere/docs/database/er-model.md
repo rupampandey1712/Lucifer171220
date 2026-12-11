@@ -108,6 +108,7 @@ transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 | Payments | Id, ReservationId, Amount, Currency, Status, Provider, ProviderPaymentId, IdempotencyKey | UQ(Provider, ProviderPaymentId); UQ(IdempotencyKey) |
 | PaymentTransactions | PaymentId, Kind (Authorize/Capture/Fail/Void), Amount, ProviderRef, RawResponseHash | insert-only |
 | Refunds | Id, PaymentId, Amount, Reason, Status, ProviderRefundId, IsReimbursement | CK(Amount > 0); IsReimbursement = split-payment payback to the organizer |
+| PriceAlerts | Id, UserId, PropertyId, CheckIn, CheckOut, Guests, Currency, BaselineTotal, ReferenceTotal, TargetTotal, CurrentTotal, LowestTotal, Available, Status, LastCheckedAt | UX(UserId, PropertyId, CheckIn, CheckOut) WHERE Active; IX(Status, LastCheckedAt) WHERE Active |
 | SplitPayments | Id, ReservationId, PaymentId, OrganizerId, Total, Currency, RowVersion | UX(ReservationId): one split per booking; CK(Total > 0) |
 | SplitShares | Id, SplitPaymentId, Email, Amount, Status, PayerId, AttemptId, ProviderPaymentId, Reimbursed, RefundedAmount | IX(Email); UX(AttemptId) filtered; IX(Status, AttemptStartedAt) WHERE Processing |
 | WebhookEvents | Provider, EventId, Type, ReceivedAt, ProcessedAt, PayloadHash | **UQ(Provider, EventId)**, used for replay protection |
