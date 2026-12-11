@@ -76,6 +76,7 @@ erDiagram
 | Properties | Id, HostId, Title, Description, PropertyType, RoomType, MaxGuests, Bedrooms, Beds, Bathrooms (decimal(3,1)), BasePrice, CleaningFee, Currency, AddressId, Location (`geography` point) + Latitude/Longitude, InstantBook, Status (Draft/Published/Unlisted/Suspended), CancellationPolicy, RatingAvg, ReviewCount | CK(MaxGuests BETWEEN 1 AND 50), CK(BasePrice > 0); IX(Status, CityId) INCLUDE(...); spatial index on Location |
 | Addresses | Id, Line1, Line2, City, Region, PostalCode, CountryCode | IX(CountryCode, City) |
 | PropertyImages | Id, PropertyId, BlobKey, ThumbBlobKey, Width, Height, SortOrder, Status (Pending/Ready/Rejected), Fingerprint (64-bit dHash), AddedAt | UQ(PropertyId, SortOrder) |
+| ListingDailyStats | PropertyId, Date, Views, PriceChecks | PK(PropertyId, Date); upserted with one `MERGE … WITH (HOLDLOCK)`; no visitor data |
 | Amenities / PropertyAmenities | Code (wifi, pool, parking…), Category | PK(PropertyId, AmenityId) |
 
 ### pricing

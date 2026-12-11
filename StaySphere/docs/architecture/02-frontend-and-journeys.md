@@ -48,7 +48,7 @@ web/staysphere-web/src/
 | `/host` | Host dashboard (KPIs and charts) | Host | Recharts |
 | `/host/properties`, `/host/properties/new`, `/host/properties/:id/edit` | Listings and **12-step wizard** with autosave drafts | Host | Empty state: "Create your first listing." |
 | `/host/calendar` | Multi-property calendar, block dates, seasonal prices | Host | |
-| `/host/reservations` `/host/earnings` `/host/reviews` `/host/analytics` | Host ops | Host | DataTable, ledger view |
+| `/host/reservations` `/host/earnings` `/host/reviews` `/host/performance` (`/host/analytics` redirects) | Host ops | Host | DataTable, ledger view |
 | `/admin` + `/admin/users` `/properties` `/reservations` `/payments` `/reviews` `/reports` `/audit` | Admin console | Admin | DataTable with server paging |
 | `/support` (+ `/support/tickets/:id`) | Tickets (user) and queue (agent) | User / Support | |
 | `*` | 404 | Public | |

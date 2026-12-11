@@ -107,7 +107,8 @@ public sealed class AvailabilityService(IAppDbContext db, ICurrentUser currentUs
     }
 }
 
-public sealed class PricingService(IAppDbContext db, IQuoteTokenService quoteTokens, ITaxRateProvider taxes, TimeProvider clock) : IPricingService
+public sealed class PricingService(IAppDbContext db, IQuoteTokenService quoteTokens, ITaxRateProvider taxes, IListingActivityTracker activity,
+    TimeProvider clock) : IPricingService
 {
     public static readonly TimeSpan QuoteLifetime = TimeSpan.FromMinutes(15);
 
@@ -143,6 +144,7 @@ public sealed class PricingService(IAppDbContext db, IQuoteTokenService quoteTok
         var b = price.Value;
         var token = quoteTokens.Create(new QuoteTokenPayload(propertyId, s.Start, s.End, request.Guests, b.Total, b.Currency,
             coupon?.Code, expires));
+        await activity.RecordAsync(propertyId, ListingActivity.PriceCheck, ct); // the performance funnel's middle step
         return new QuoteDto(propertyId, s.Start, s.End, request.Guests, b.Nights, b.Currency,
             b.NightlyRates.Select(r => new NightlyRateDto(r.Night, r.Amount, r.Reason)).ToList(), b.AverageNightly, b.Accommodation,
             b.Discount, b.CleaningFee, b.ServiceFee, b.Taxes, b.Total, token, expires, available, b.PromotionDiscount, b.PromotionName);

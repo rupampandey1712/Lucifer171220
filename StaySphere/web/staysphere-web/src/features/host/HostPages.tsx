@@ -42,7 +42,7 @@ export function BecomeHostPage() {
 
 const month = (d: string) => format(parseISO(d), 'MMM');
 
-export function HostDashboardPage({ analytics }: { analytics?: boolean }) {
+export function HostDashboardPage() {
   const dash = useQuery({ queryKey: ['host', 'dashboard'], queryFn: () => api<HostDashboard>('/host/dashboard') });
   const upcoming = useQuery({ queryKey: ['host', 'reservations', 'upcoming'], queryFn: () => api<Paged<ReservationDto>>('/host/reservations?scope=upcoming&pageSize=5') });
   const requests = useQuery({ queryKey: ['host', 'reservations', 'requests'], queryFn: () => api<Paged<ReservationDto>>('/host/reservations?scope=requests&pageSize=50') });
@@ -52,8 +52,9 @@ export function HostDashboardPage({ analytics }: { analytics?: boolean }) {
   const user = useAuthStore.getState().user;
   return (
     <>
-      <PageHeader title={analytics ? 'Analytics' : `Welcome back, ${user?.displayName.split(' ')[0]}`} subtitle={analytics ? 'Performance across your listings' : "Here's what's happening with your listings."} actions={<Link to="/host/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> New listing</Link>} />
-      {!analytics && (requests.data?.totalCount ?? 0) > 0 && (
+      <PageHeader title={`Welcome back, ${user?.displayName.split(' ')[0]}`} subtitle="Here's what's happening with your listings."
+        actions={<><Link to="/host/performance" className="btn-secondary">Performance</Link><Link to="/host/properties/new" className="btn-primary"><Plus className="h-4 w-4" /> New listing</Link></>} />
+      {(requests.data?.totalCount ?? 0) > 0 && (
         <Link to="/host/reservations?scope=requests" className="mb-6 flex items-center gap-3 rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">
           <Inbox className="h-5 w-5" /> <span><strong>{requests.data!.totalCount} booking request{requests.data!.totalCount === 1 ? '' : 's'}</strong> waiting for your response — requests expire after 24 hours.</span>
         </Link>
@@ -79,12 +80,10 @@ export function HostDashboardPage({ analytics }: { analytics?: boolean }) {
               { header: 'Bookings', cell: (p) => p.bookings }, { header: 'Revenue', cell: (p) => money(p.revenue, d.currency, true) },
               { header: 'Occupancy', cell: (p) => `${Math.round(p.occupancyRate * 100)}%` }, { header: 'Rating', cell: (p) => (p.rating ? p.rating.toFixed(2) : '—') }]} />
         </section>
-        {!analytics && (
-          <section><h2 className="mb-3 font-semibold">Upcoming reservations</h2>
-            {upcoming.data && <DataTable rows={upcoming.data.items} rowKey={(r) => r.id} empty="No upcoming reservations."
-              columns={[{ header: 'Guest', cell: (r) => r.guestName }, { header: 'Listing', cell: (r) => <span className="line-clamp-1">{r.propertyTitle}</span> }, { header: 'Dates', cell: (r) => stayLabel(r.checkIn, r.checkOut) }, { header: 'Status', cell: (r) => <StatusBadge status={r.status} /> }]} />}
-          </section>
-        )}
+        <section><h2 className="mb-3 font-semibold">Upcoming reservations</h2>
+          {upcoming.data && <DataTable rows={upcoming.data.items} rowKey={(r) => r.id} empty="No upcoming reservations."
+            columns={[{ header: 'Guest', cell: (r) => r.guestName }, { header: 'Listing', cell: (r) => <span className="line-clamp-1">{r.propertyTitle}</span> }, { header: 'Dates', cell: (r) => stayLabel(r.checkIn, r.checkOut) }, { header: 'Status', cell: (r) => <StatusBadge status={r.status} /> }]} />}
+        </section>
       </div>
     </>
   );

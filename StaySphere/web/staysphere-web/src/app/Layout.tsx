@@ -171,7 +171,7 @@ export function HostLayout() {
   return (
     <RequireRole role="Host">
       <div className="container-page py-8">
-        <SideNav links={[['/host', 'Today'], ['/host/properties', 'Listings'], ['/host/calendar', 'Calendar'], ['/host/reservations', 'Reservations'], ['/host/earnings', 'Earnings'], ['/host/promotions', 'Promotions'], ['/host/reviews', 'Reviews'], ['/host/analytics', 'Analytics'], ['/host/verification', 'Verification'], ...(flags.data?.Experiences ? [['/host/experiences', 'Experiences'] as [string, string]] : [])]} />
+        <SideNav links={[['/host', 'Today'], ['/host/properties', 'Listings'], ['/host/calendar', 'Calendar'], ['/host/reservations', 'Reservations'], ['/host/earnings', 'Earnings'], ['/host/promotions', 'Promotions'], ['/host/reviews', 'Reviews'], ['/host/performance', 'Performance'], ['/host/verification', 'Verification'], ...(flags.data?.Experiences ? [['/host/experiences', 'Experiences'] as [string, string]] : [])]} />
         <Outlet />
       </div>
     </RequireRole>

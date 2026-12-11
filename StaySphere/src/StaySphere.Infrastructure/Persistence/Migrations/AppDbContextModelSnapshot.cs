@@ -630,6 +630,25 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.ToTable("CalendarImports", "catalog");
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Catalog.ListingDailyStat", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PriceChecks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("int");
+
+                    b.HasKey("PropertyId", "Date");
+
+                    b.ToTable("ListingDailyStats", "catalog");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Catalog.Property", b =>
                 {
                     b.Property<Guid>("Id")

@@ -197,6 +197,28 @@ blocked automatically.
   **suspend the user** (their sessions are revoked) or **suspend the listing** in the same step. Each review is audited
   and shows who reviewed it and when.
 
+## Performance dashboard
+
+**Host → Performance** (`/host/performance`; the old `/host/analytics` redirects there). Pick the last 30 days, 90 days
+or 12 months, for all listings or just one. Amounts are shown in the host's preferred currency.
+
+- **KPIs with change vs the previous period:** revenue (room + cleaning, spread over the nights stayed in the period),
+  nights booked, occupancy, average daily rate, RevPAR, bookings, conversion (bookings ÷ views), average lead time and
+  stay length, and cancellation rate. Money changes are shown in %, rates in points; a falling cancellation rate counts
+  as good.
+- **Trend charts:** revenue and nights per day (per week for 12 months), and listing views.
+- **Booking funnel:** viewed the listing → checked a price → booked.
+- **Responsiveness:** response rate within 24 h, median first-reply time, and acceptance rate for booking requests.
+- **Review scores** for the period and the **next 30 days on the books**.
+- **Listings table** with each listing's occupancy, ADR, revenue and conversion next to the **market**: published listings
+  of the same type in the same city from other hosts (shown when at least 3 exist).
+- **Suggestions** in plain words: priced above the market with lower occupancy, many views but few bookings, rarely
+  seen, slow replies, low acceptance, cleanliness the weakest rating, or a mostly empty next month.
+- **Export CSV** of the listings table (cells starting with `= + - @` are neutralised for spreadsheets).
+
+Views and price checks are counted once per visitor (user, or a hashed IP) per listing per day. The host's own visits
+don't count. They are stored as daily counters in `catalog.ListingDailyStats`, with no visitor data kept.
+
 ## AI listing writer
 
 On the **Description** step of the listing editor, hosts choose **Write it for me**: add a few notes in their own

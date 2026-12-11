@@ -22,6 +22,7 @@ public interface IAppDbContext
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<ConsentRecord> ConsentRecords { get; }
     DbSet<SearchQueryLog> SearchQueryLogs { get; }
+    DbSet<ListingDailyStat> ListingDailyStats { get; }
     DbSet<Domain.Experiences.Experience> Experiences { get; }
     DbSet<Domain.Experiences.ExperienceSlot> ExperienceSlots { get; }
     DbSet<Domain.Experiences.ExperienceBooking> ExperienceBookings { get; }

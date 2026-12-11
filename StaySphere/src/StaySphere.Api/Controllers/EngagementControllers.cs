@@ -333,6 +333,15 @@ public sealed class HostController(IPropertyService properties, IReservationServ
     [HttpGet("dashboard")]
     public async Task<ActionResult<HostDashboardDto>> Dashboard(CancellationToken ct) => Ok(await dashboard.GetAsync(ct));
 
+    /// <summary>
+    /// Performance for the last <paramref name="days"/> (30, 90 or 365) days, optionally for one listing: KPIs vs the
+    /// previous period, a time series, the view → price check → booking funnel, market comparison, responsiveness and tips.
+    /// </summary>
+    [HttpGet("performance")]
+    public async Task<ActionResult<Contracts.Hosting.HostPerformanceDto>> Performance([FromServices] Application.Hosting.IHostPerformanceService performance,
+        [FromQuery] int days = 30, [FromQuery] Guid? propertyId = null, CancellationToken ct = default) =>
+        FromResult(await performance.GetAsync(days, propertyId, ct));
+
     [HttpGet("properties")]
     public async Task<ActionResult<IReadOnlyList<HostPropertyListItemDto>>> Properties(CancellationToken ct) => Ok(await properties.ListForHostAsync(ct));
 

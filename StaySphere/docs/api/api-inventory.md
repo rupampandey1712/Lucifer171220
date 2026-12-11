@@ -40,6 +40,7 @@ The **RL** column gives the rate-limit policy.
 | GET, PUT | /host/properties/{id}/arrival-guide | Host (own listing) | | Check-in guide (204 if none); codes encrypted at rest; null keeps a code, "" clears it; no-store |
 | GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
 | POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |
+| GET | /host/performance?days=30\|90\|365&propertyId | Host | | Performance dashboard: KPIs vs previous period, daily/weekly series, funnel, responsiveness, reviews, market comparison, tips; 422 bad days, 404 not own listing |
 | GET/POST | /host/verification | Host | | Request verification (confirmed email; 409 while pending/verified) |
 | POST | /host/verification/identity → `{url}` | Host | | Starts an ID-document check at the identity provider (422 when none is configured) |
 | POST | /host/verification/identity/refresh | Host | | Reads the check's verdict after returning from the provider |
@@ -62,6 +63,7 @@ The **RL** column gives the rate-limit policy.
 | PUT | /properties/{id}/amenities, /rules, /policy | `CanManageProperty` |
 | GET | /amenities | Anon |
 | GET | /host/properties | Host |
+| POST | /properties/{id}/view | Anon, RL `anonymous` | Counts a listing view (once per visitor per day; host excluded); 204, 404 unless published |
 | GET | /properties/{id}/similar | Anon |
 | GET | /properties/{id}/weather | Anon (cached) |
 

@@ -313,6 +313,22 @@ public sealed class DevDataSeeder(AppDbContext db, IPasswordHasher hasher, TimeP
         db.FraudChecks.Add(FraudCheck.Raise("User", guests[17].Id, guests[17].Id, "REPEATED_PAYMENT_FAILURES", 70, RiskDecision.Review,
             "4 failed payments in the last hour (seeded example).", now.AddHours(-3)));
 
+        // A year of listing views and price checks for the demo host, so the performance dashboard's funnel has data.
+        foreach (var p in properties.Where(p => p.HostId == demoHost.Id && p.Status == PropertyStatus.Published))
+        {
+            var popularity = rng.Next(4, 20);
+            for (var day = 365; day >= 0; day--)
+            {
+                var date = today.AddDays(-day);
+                var views = Math.Max(0, popularity + rng.Next(-4, 6) + (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? 4 : 0));
+                if (views == 0) continue;
+                var stat = new ListingDailyStat(p.Id, date, ListingActivity.View);
+                for (var v = 1; v < views; v++) stat.Add(ListingActivity.View);
+                for (var c = rng.Next(0, Math.Max(1, views / 4)); c > 0; c--) stat.Add(ListingActivity.PriceCheck);
+                db.ListingDailyStats.Add(stat);
+            }
+        }
+
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Seeded {Reservations} reservations. Demo login: guest@example.local / host@example.local / admin@example.local — password {Password}",
             reservationCount, DemoPassword);

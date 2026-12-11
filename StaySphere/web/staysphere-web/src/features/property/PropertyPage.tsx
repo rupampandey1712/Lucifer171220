@@ -34,6 +34,8 @@ export function PropertyPage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const property = useQuery({ queryKey: ['property', id], queryFn: () => api<PropertyDetail>(`/properties/${id}`) });
+  // Counts toward the host's performance funnel; the API de-duplicates per visitor and day, so a re-mount is harmless.
+  useEffect(() => { if (id) api(`/properties/${id}/view`, { method: 'POST' }).catch(() => undefined); }, [id]);
 
   if (property.isLoading) return <PageLoader />;
   if (property.isError) return <div className="container-page py-16"><ErrorState error={property.error} onRetry={() => property.refetch()} /></div>;

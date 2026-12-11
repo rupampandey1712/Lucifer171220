@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout, HostLayout, RequireAuth, RootLayout } from './Layout';
 import { HomePage } from '@/features/home/HomePage';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from '@/features/auth/AuthPages';
@@ -24,6 +24,7 @@ const ProfilePage = lazyNamed(() => import('@/features/profile/ProfilePage'), 'P
 const SupportPage = lazyNamed(() => import('@/features/support/SupportPage'), 'SupportPage');
 const BecomeHostPage = lazyNamed(() => import('@/features/host/HostPages'), 'BecomeHostPage');
 const HostDashboardPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostDashboardPage');
+const HostPerformancePage = lazyNamed(() => import('@/features/host/Performance'), 'HostPerformancePage');
 const HostPropertiesPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostPropertiesPage');
 const HostReservationsPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostReservationsPage');
 const HostEarningsPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostEarningsPage');
@@ -107,7 +108,8 @@ export const router = createBrowserRouter([
           { path: 'verification', element: <HostVerificationPage /> },
           { path: 'experiences', element: <HostExperiencesPage /> },
           { path: 'reviews', element: <HostReviewsPage /> },
-          { path: 'analytics', element: <HostDashboardPage analytics /> },
+          { path: 'performance', element: <HostPerformancePage /> },
+          { path: 'analytics', element: <Navigate to="/host/performance" replace /> },
         ],
       },
       {

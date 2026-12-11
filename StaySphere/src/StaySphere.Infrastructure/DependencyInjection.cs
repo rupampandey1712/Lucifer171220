@@ -56,6 +56,7 @@ public static class DependencyInjection
             })
             .AddInterceptors(sp.GetRequiredService<OutboxAndAuditInterceptor>()));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<Application.Catalog.IListingActivityStore, Analytics.SqlListingActivityStore>();
         services.AddScoped<DevDataSeeder>();
         services.AddScoped<DemoTourSeeder>();
 

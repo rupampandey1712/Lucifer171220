@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
     public DbSet<SearchQueryLog> SearchQueryLogs => Set<SearchQueryLog>();
+    public DbSet<ListingDailyStat> ListingDailyStats => Set<ListingDailyStat>();
     public DbSet<Domain.Experiences.Experience> Experiences => Set<Domain.Experiences.Experience>();
     public DbSet<Domain.Experiences.ExperienceSlot> ExperienceSlots => Set<Domain.Experiences.ExperienceSlot>();
     public DbSet<Domain.Experiences.ExperienceBooking> ExperienceBookings => Set<Domain.Experiences.ExperienceBooking>();

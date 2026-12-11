@@ -701,6 +701,15 @@ public static class AmenityCatalog
     ];
 }
 
+internal sealed class ListingDailyStatConfiguration : IEntityTypeConfiguration<ListingDailyStat>
+{
+    public void Configure(EntityTypeBuilder<ListingDailyStat> b)
+    {
+        b.ToTable("ListingDailyStats", "catalog");
+        b.HasKey(x => new { x.PropertyId, x.Date });
+    }
+}
+
 internal sealed class SearchQueryLogConfiguration : IEntityTypeConfiguration<SearchQueryLog>
 {
     public void Configure(EntityTypeBuilder<SearchQueryLog> b)

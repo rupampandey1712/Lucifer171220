@@ -206,6 +206,17 @@ public sealed class PropertiesController(
     public async Task<IActionResult> RemoveSeasonalPrice(Guid id, Guid seasonId, CancellationToken ct) =>
         FromResult(await availability.RemoveSeasonalPriceAsync(id, seasonId, ct));
 
+    /// <summary>
+    /// Counts a listing view for the host's performance funnel (once per visitor and day; the host's own views and
+    /// unpublished listings aren't counted). Called by the listing page; no response body.
+    /// </summary>
+    [HttpPost("{id:guid}/view")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Anonymous)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RecordView(Guid id, [FromServices] Application.Catalog.IListingActivityTracker tracker, CancellationToken ct) =>
+        FromResult(await tracker.RecordAsync(id, Domain.Catalog.ListingActivity.View, ct));
+
     /// <summary>Server-authoritative price quote; returns a signed quote token required to reserve.</summary>
     [HttpPost("{id:guid}/quote")]
     [AllowAnonymous]

@@ -42,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<Catalog.IArrivalGuideService, Catalog.ArrivalGuideService>();
         services.AddScoped<Catalog.IListingWriterService, Catalog.ListingWriterService>();
         services.AddScoped<Catalog.ICalendarSyncService, Catalog.CalendarSyncService>();
+        services.AddScoped<Catalog.IListingActivityTracker, Catalog.ListingActivityTracker>();
+        services.AddScoped<Hosting.IHostPerformanceService, Hosting.HostPerformanceService>();
         services.AddScoped<Experiences.IExperienceService, Experiences.ExperienceService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<ISearchProvider, DatabaseSearchProvider>();

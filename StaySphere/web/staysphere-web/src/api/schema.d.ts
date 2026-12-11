@@ -5313,6 +5313,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Performance for the last days (30, 90 or 365) days, optionally for one listing: KPIs vs the
+         *     previous period, a time series, the view → price check → booking funnel, market comparison, responsiveness and tips.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                    propertyId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Hosting.HostPerformanceDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/properties": {
         parameters: {
             query?: never;
@@ -7922,6 +7986,67 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/properties/{id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Counts a listing view for the host's performance funnel (once per visitor and day; the host's own views and
+         *     unpublished listings aren't counted). Called by the listing page; no response body.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11822,6 +11947,141 @@ export interface components {
             capacity: number;
             /** Format: int32 */
             remaining: number;
+        };
+        "Hosting.HostPerformanceDto": {
+            /** Format: int32 */
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            currency: string;
+            /** Format: uuid */
+            propertyId?: string | null;
+            current: components["schemas"]["Hosting.PerformanceKpisDto"];
+            previous: components["schemas"]["Hosting.PerformanceKpisDto"];
+            /** Format: int32 */
+            bucketDays: number;
+            series: components["schemas"]["Hosting.PerformancePointDto"][];
+            responsiveness: components["schemas"]["Hosting.ResponsivenessDto"];
+            reviews?: components["schemas"]["Hosting.ReviewScoresDto"];
+            /** Format: int32 */
+            nightsBookedNext30Days: number;
+            /** Format: double */
+            revenueNext30Days: number;
+            listings: components["schemas"]["Hosting.ListingPerformanceDto"][];
+            tips: components["schemas"]["Hosting.PerformanceTipDto"][];
+        };
+        "Hosting.ListingPerformanceDto": {
+            /** Format: uuid */
+            propertyId: string;
+            title: string;
+            status: string;
+            /** Format: int32 */
+            views: number;
+            /** Format: int32 */
+            priceChecks: number;
+            /** Format: int32 */
+            bookings: number;
+            /** Format: double */
+            conversion: number;
+            /** Format: double */
+            occupancy: number;
+            /** Format: double */
+            averageDailyRate: number;
+            /** Format: double */
+            revenue: number;
+            /** Format: double */
+            rating: number;
+            /** Format: int32 */
+            reviewCount: number;
+            market?: components["schemas"]["Hosting.MarketComparisonDto"];
+        };
+        "Hosting.MarketComparisonDto": {
+            /** Format: int32 */
+            comparables: number;
+            /** Format: double */
+            averageDailyRate?: number | null;
+            /** Format: double */
+            occupancy: number;
+            /** Format: double */
+            rating?: number | null;
+        };
+        "Hosting.PerformanceKpisDto": {
+            /** Format: double */
+            revenue: number;
+            /** Format: int32 */
+            bookedNights: number;
+            /** Format: int32 */
+            availableNights: number;
+            /** Format: double */
+            occupancy: number;
+            /** Format: double */
+            averageDailyRate: number;
+            /** Format: double */
+            revPar: number;
+            /** Format: int32 */
+            bookings: number;
+            /** Format: int32 */
+            views: number;
+            /** Format: int32 */
+            priceChecks: number;
+            /** Format: double */
+            conversion: number;
+            /** Format: double */
+            averageLeadDays: number;
+            /** Format: double */
+            averageStayNights: number;
+            /** Format: double */
+            cancellationRate: number;
+        };
+        "Hosting.PerformancePointDto": {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            views: number;
+            /** Format: int32 */
+            bookedNights: number;
+            /** Format: double */
+            revenue: number;
+        };
+        "Hosting.PerformanceTipDto": {
+            code: string;
+            title: string;
+            detail: string;
+            /** Format: uuid */
+            propertyId?: string | null;
+            link?: string | null;
+        };
+        "Hosting.ResponsivenessDto": {
+            /** Format: int32 */
+            inquiries: number;
+            /** Format: double */
+            responseRate?: number | null;
+            /** Format: double */
+            medianResponseMinutes?: number | null;
+            /** Format: int32 */
+            requests: number;
+            /** Format: double */
+            acceptanceRate?: number | null;
+        };
+        "Hosting.ReviewScoresDto": {
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            overall: number;
+            /** Format: double */
+            cleanliness: number;
+            /** Format: double */
+            accuracy: number;
+            /** Format: double */
+            communication: number;
+            /** Format: double */
+            location: number;
+            /** Format: double */
+            checkIn: number;
+            /** Format: double */
+            value: number;
         };
         "Microsoft.AspNetCore.Mvc.ProblemDetails": {
             type?: string | null;
