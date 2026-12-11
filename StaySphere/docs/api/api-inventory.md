@@ -30,6 +30,7 @@ The **RL** column gives the rate-limit policy.
 | GET | /me/export | User | | `auth` (GDPR export) |
 | GET | /me/consents | User | | Terms, Privacy, MarketingEmails, ProductAnalytics with policy version |
 | PUT | /me/consents/{purpose} | User | | Append-only record; withdrawing Terms/Privacy → 422 |
+| GET, PUT | /host/properties/{id}/arrival-guide | Host (own listing) | | Check-in guide (204 if none); codes encrypted at rest; null keeps a code, "" clears it; no-store |
 | GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
 | POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |
 | GET/POST | /host/verification | Host | | Request verification (confirmed email; 409 while pending/verified) |
@@ -88,6 +89,7 @@ The **RL** column gives the rate-limit policy.
 | GET | /properties/{id}/tour/scenes/{sceneId}/full, …/thumb | Anon (drafts: host/admin), RL `anon` | Tour image served same-origin (the viewer fetches it; cross-origin storage would need CORS and a looser CSP); `Cache-Control: immutable` |
 | DELETE | /properties/{id}/tour/scenes/{sceneId} | Host | Also removes doorways that led to it |
 | PUT | /properties/{id}/tour/order `{sceneIds}` | Host | |
+| GET | /reservations/{id}/arrival-guide | Guest (own, confirmed/completed) | Check-in guide; address+directions from 7 days before, codes from the day before; 409 if not confirmed; no-store, audited |
 | POST, GET | /reservations/{id}/split | Organizer (guest) | Split a paid, confirmed trip with friends by email / view it (204 if not split) |
 | DELETE | /reservations/{id}/split/shares/{shareId} | Organizer | Withdraw an unpaid invitation |
 | GET | /split-shares | User | Shares sent to your account's email |

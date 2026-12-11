@@ -450,6 +450,58 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Catalog.ArrivalGuide", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccessInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Directions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("DoorCodeCipher")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Parking")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("WifiName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("WifiPasswordCipher")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId")
+                        .IsUnique();
+
+                    b.ToTable("ArrivalGuides", "catalog");
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Catalog.BlockedDate", b =>
                 {
                     b.Property<Guid>("PropertyId")
@@ -2706,6 +2758,15 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.HasOne("StaySphere.Domain.Booking.Reservation", null)
                         .WithOne()
                         .HasForeignKey("StaySphere.Domain.Booking.TripPlan", "ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Catalog.ArrivalGuide", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Catalog.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

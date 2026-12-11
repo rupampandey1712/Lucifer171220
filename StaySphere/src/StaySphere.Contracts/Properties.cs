@@ -54,3 +54,22 @@ public sealed record TourSceneDto(Guid Id, string Name, string Url, string Thumb
 public sealed record UpdateTourSceneRequest(string Name, double InitialYaw, IReadOnlyList<TourHotspotDto> Hotspots);
 
 public sealed record ReorderTourRequest(IReadOnlyList<Guid> SceneIds);
+
+/// <summary>
+/// The host's digital check-in. DoorCode / WifiPassword: null keeps what's stored, "" clears it. They're stored encrypted.
+/// </summary>
+public sealed record ArrivalGuideRequest(string? Directions, string? AccessInstructions, string? Parking, string? WifiName, string? WifiPassword,
+    string? DoorCode);
+
+/// <summary>What the host sees when editing (including the decrypted secrets: it's their own listing).</summary>
+public sealed record HostArrivalGuideDto(Guid PropertyId, string? Directions, string? AccessInstructions, string? Parking, string? WifiName,
+    string? WifiPassword, string? DoorCode, DateTimeOffset UpdatedAt);
+
+/// <summary>
+/// The guest's arrival guide for a booking. Guide fields are null until <see cref="GuideAvailableFrom"/>; the door code
+/// and Wi-Fi password until <see cref="SecretsAvailableFrom"/>. Address, times and house rules always come from the listing.
+/// </summary>
+public sealed record ArrivalGuideDto(Guid ReservationId, string PropertyTitle, string AddressLine, string City, string Country,
+    double? Latitude, double? Longitude, TimeOnly CheckInTime, TimeOnly CheckOutTime, string? HouseRules, bool HostHasGuide,
+    DateOnly GuideAvailableFrom, DateOnly SecretsAvailableFrom, bool GuideVisible, bool SecretsVisible, string? Directions,
+    string? AccessInstructions, string? Parking, string? WifiName, string? WifiPassword, string? DoorCode);

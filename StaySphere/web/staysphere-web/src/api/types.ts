@@ -79,3 +79,6 @@ export type SplitPayment = S['Payments.SplitPaymentDto'];
 export type SplitShare = S['Payments.SplitShareDto'];
 export type MySplitShare = S['Payments.MySplitShareDto'];
 export type PriceAlert = S['Engagement.PriceAlertDto'];
+export type ArrivalGuide = S['Properties.ArrivalGuideDto'];
+export type HostArrivalGuide = S['Properties.HostArrivalGuideDto'];
+export type ArrivalGuideRequest = S['Properties.ArrivalGuideRequest'];

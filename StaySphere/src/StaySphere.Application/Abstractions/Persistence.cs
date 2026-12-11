@@ -47,6 +47,7 @@ public interface IAppDbContext
     DbSet<Favorite> Favorites { get; }
     DbSet<Wishlist> Wishlists { get; }
     DbSet<PriceAlert> PriceAlerts { get; }
+    DbSet<ArrivalGuide> ArrivalGuides { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
     DbSet<Notification> Notifications { get; }

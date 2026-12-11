@@ -14,6 +14,7 @@ import { toast } from '@/lib/toast';
 export { tokenizeTestCard } from '@/lib/tokenize';
 import { tokenizeTestCard } from '@/lib/tokenize';
 import { SplitCostSection } from '@/features/split/SplitPayments';
+import { ArrivalGuideSection } from '@/features/arrival/ArrivalGuide';
 
 function useCountdown(until?: string | null) {
   const [now, setNow] = useState(() => Date.now());
@@ -244,6 +245,7 @@ export function TripDetailPage() {
             </div>
           </div>
           {r.status === 'Confirmed' && r.checkOut >= new Date().toISOString().slice(0, 10) && <TripPlanSection reservationId={r.id} guests={r.guests} />}
+          {r.status === 'Confirmed' && <ArrivalGuideSection reservationId={r.id} />}
           {['Confirmed', 'Completed', 'RefundPending', 'Refunded'].includes(r.status) && <SplitCostSection reservation={r} />}
         </div>
         <aside><StaySummary r={r} /></aside>

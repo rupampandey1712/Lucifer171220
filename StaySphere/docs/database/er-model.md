@@ -83,6 +83,7 @@ erDiagram
 |---|---|---|
 | BlockedDates | PropertyId, Date, Reason (HostBlock/Maintenance) | PK(PropertyId, Date) |
 | PricingRules | PropertyId, Kind (Weekend/LengthOfStay/LastMinute), Adjustment (percent or amount), Params JSON | |
+| ArrivalGuides | Id, PropertyId, Directions, AccessInstructions, Parking, WifiName, WifiPasswordCipher, DoorCodeCipher (AES-GCM `v1.` tokens), RowVersion | UX(PropertyId); FK Property (cascade) |
 | SeasonalPricing | PropertyId, StartDate, EndDate, NightlyPrice | CK(EndDate > StartDate) |
 | TaxRules | CountryCode, Region, Rate, Kind (Occupancy/VAT) | |
 | Coupons / CouponRedemptions | Code, DiscountKind, Value, MaxRedemptions, ValidFrom/To | UQ(Code); UQ(CouponId, UserId) |

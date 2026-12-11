@@ -3682,6 +3682,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/properties/{id}/arrival-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The listing's digital check-in guide (204 when there isn't one). Includes the decrypted codes: it's your listing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Properties.HostArrivalGuideDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /** Creates or updates the guide. Door code / Wi-Fi password: omit (null) to keep, "" to clear. Stored encrypted. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Properties.ArrivalGuideRequest"];
+                    "text/json": components["schemas"]["Properties.ArrivalGuideRequest"];
+                    "application/*+json": components["schemas"]["Properties.ArrivalGuideRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Properties.HostArrivalGuideDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/properties/{id}/pricing-suggestion": {
         parameters: {
             query?: never;
@@ -8408,6 +8518,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/{id}/arrival-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Digital check-in for the guest of a confirmed stay: directions and parking from a week before, the door code and
+         *     Wi-Fi password from the day before check-in until checkout. Each code view is audited.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Properties.ArrivalGuideDto"];
+                        "application/json": components["schemas"]["Properties.ArrivalGuideDto"];
+                        "text/json": components["schemas"]["Properties.ArrivalGuideDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/{id}/split/shares/{shareId}": {
         parameters: {
             query?: never;
@@ -11428,10 +11603,60 @@ export interface components {
             category: string;
             icon: string;
         };
+        "Properties.ArrivalGuideDto": {
+            /** Format: uuid */
+            reservationId: string;
+            propertyTitle: string;
+            addressLine: string;
+            city: string;
+            country: string;
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+            /** Format: time */
+            checkInTime: string;
+            /** Format: time */
+            checkOutTime: string;
+            houseRules?: string | null;
+            hostHasGuide: boolean;
+            /** Format: date */
+            guideAvailableFrom: string;
+            /** Format: date */
+            secretsAvailableFrom: string;
+            guideVisible: boolean;
+            secretsVisible: boolean;
+            directions?: string | null;
+            accessInstructions?: string | null;
+            parking?: string | null;
+            wifiName?: string | null;
+            wifiPassword?: string | null;
+            doorCode?: string | null;
+        };
+        "Properties.ArrivalGuideRequest": {
+            directions?: string | null;
+            accessInstructions?: string | null;
+            parking?: string | null;
+            wifiName?: string | null;
+            wifiPassword?: string | null;
+            doorCode?: string | null;
+        };
         "Properties.CreatePropertyRequest": {
             propertyType: string;
             roomType: string;
             title?: string | null;
+        };
+        "Properties.HostArrivalGuideDto": {
+            /** Format: uuid */
+            propertyId: string;
+            directions?: string | null;
+            accessInstructions?: string | null;
+            parking?: string | null;
+            wifiName?: string | null;
+            wifiPassword?: string | null;
+            doorCode?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
         };
         "Properties.HostPropertyListItemDto": {
             /** Format: uuid */

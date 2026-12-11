@@ -32,6 +32,8 @@ public static class DependencyInjection
     {
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.Section));
         services.Configure<QuoteOptions>(configuration.GetSection(QuoteOptions.Section));
+        services.Configure<SecretsOptions>(configuration.GetSection(SecretsOptions.Section));
+        services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.Section));
         services.Configure<FakePaymentOptions>(configuration.GetSection(FakePaymentOptions.Section));

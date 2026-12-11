@@ -15,7 +15,7 @@ namespace StaySphere.Api.Controllers;
 [Route("api/v{version:apiVersion}/reservations")]
 [Authorize]
 public sealed class ReservationsController(IReservationService reservations, IPaymentService payments, ITripPlanService tripPlans,
-    ISplitPaymentService splits, IFeatureManager features) : ApiControllerBase
+    ISplitPaymentService splits, Application.Catalog.IArrivalGuideService arrival, IFeatureManager features) : ApiControllerBase
 {
     /// <summary>Day-by-day plan for a confirmed, upcoming stay (generated on first view), with bookable experiences when that feature is on.</summary>
     [HttpGet("{id:guid}/trip-plan")]
@@ -93,6 +93,18 @@ public sealed class ReservationsController(IReservationService reservations, IPa
         var result = await splits.GetAsync(id, ct);
         if (result.IsSuccess && result.Value is null) return NoContent();
         return FromResult(result.IsSuccess ? Result<SplitPaymentDto>.Ok(result.Value!) : Result<SplitPaymentDto>.Failure(result.Error!));
+    }
+
+    /// <summary>
+    /// Digital check-in for the guest of a confirmed stay: directions and parking from a week before, the door code and
+    /// Wi-Fi password from the day before check-in until checkout. Each code view is audited.
+    /// </summary>
+    [HttpGet("{id:guid}/arrival-guide")]
+    [ProducesResponseType(typeof(Contracts.Properties.ArrivalGuideDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<Contracts.Properties.ArrivalGuideDto>> ArrivalGuide(Guid id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store"; // contains the door code
+        return FromResult(await arrival.GetForReservationAsync(id, ct));
     }
 
     /// <summary>Withdraws an unpaid invitation; the organizer keeps covering that part.</summary>

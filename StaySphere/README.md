@@ -151,6 +151,17 @@ A cheaper price for dates you can't book isn't news. Stays shared by several wat
 expire at check-in, end if the listing stops being bookable, and are listed under **Price alerts** in the user menu
 (current price, the drop since you started, lowest seen). Up to 20 per person; hosts can't watch their own listings.
 
+## Digital check-in
+
+Hosts open **Check-in guide** on a listing (Host → Listings) and write how to get there, how to get in and where to
+park, plus the door or lockbox code and Wi-Fi details. The code and Wi-Fi password are **encrypted at rest** (AES-GCM,
+key derived from `Secrets:EncryptionKey`) and never appear in logs, audit details or caches (`Cache-Control: no-store`).
+
+Guests with a **confirmed** stay see a Check-in section on the trip page that opens in stages: the exact address,
+directions and parking **7 days before check-in**, the door code and Wi-Fi password from **the day before** (UTC)
+until checkout. Before that they see when each part unlocks; cancelled stays see nothing. Every reveal of the codes is
+audited (`arrival.code_viewed`), and the hourly `arrival-notices` job emails guests arriving today or tomorrow, once.
+
 ## Split the cost with friends
 
 On a confirmed trip, **Split the cost** invites up to 9 friends by email. StaySphere splits the total evenly (rounded down

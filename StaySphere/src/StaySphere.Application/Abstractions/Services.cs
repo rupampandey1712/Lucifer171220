@@ -170,3 +170,11 @@ public interface ITextToImageGenerator
     string? DisabledReason { get; }
     Task<GeneratedImage> GenerateAsync(string prompt, string aspectRatio, CancellationToken cancellationToken);
 }
+
+/// <summary>Encrypts small secrets (door codes, Wi-Fi passwords) before they are stored. Authenticated and versioned.</summary>
+public interface ISecretProtector
+{
+    string Protect(string plaintext);
+    /// <summary>Null when the value can't be decrypted (tampered with, or encrypted under a key that's gone).</summary>
+    string? Unprotect(string ciphertext);
+}

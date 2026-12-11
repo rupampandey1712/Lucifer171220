@@ -787,6 +787,24 @@ internal sealed class TripPlanConfiguration : IEntityTypeConfiguration<TripPlan>
     }
 }
 
+internal sealed class ArrivalGuideConfiguration : IEntityTypeConfiguration<ArrivalGuide>
+{
+    public void Configure(EntityTypeBuilder<ArrivalGuide> b)
+    {
+        b.ToTable("ArrivalGuides", "catalog");
+        b.HasIndex(x => x.PropertyId).IsUnique();
+        b.Property(x => x.Directions).HasMaxLength(ArrivalGuide.MaxTextLength);
+        b.Property(x => x.AccessInstructions).HasMaxLength(ArrivalGuide.MaxTextLength);
+        b.Property(x => x.Parking).HasMaxLength(ArrivalGuide.MaxTextLength);
+        b.Property(x => x.WifiName).HasMaxLength(ArrivalGuide.MaxSecretLength);
+        b.Property(x => x.WifiPasswordCipher).HasMaxLength(400); // ciphertext of at most MaxSecretLength characters
+        b.Property(x => x.DoorCodeCipher).HasMaxLength(400);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        b.Ignore(x => x.DomainEvents);
+    }
+}
+
 internal sealed class PriceAlertConfiguration : IEntityTypeConfiguration<PriceAlert>
 {
     public void Configure(EntityTypeBuilder<PriceAlert> b)

@@ -23,6 +23,7 @@ public sealed class ScheduledJobs(IServiceScopeFactory scopes, ILogger<Scheduled
         new("reconcile-payments", TimeSpan.FromSeconds(60), (sp, ct) => sp.GetRequiredService<IPaymentService>().ReconcilePendingAsync(ct)),
         new("reconcile-split-payments", TimeSpan.FromSeconds(60), (sp, ct) => sp.GetRequiredService<ISplitPaymentService>().ReconcileAsync(ct)),
         new("complete-stays", TimeSpan.FromMinutes(10), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().CompleteFinishedStaysAsync(ct)),
+        new("arrival-notices", TimeSpan.FromHours(1), (sp, ct) => sp.GetRequiredService<Application.Catalog.IArrivalGuideService>().SendArrivalNoticesAsync(ct)),
         new("checkin-reminders", TimeSpan.FromHours(1), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().SendCheckInRemindersAsync(ct)),
         new("review-reminders", TimeSpan.FromHours(6), (sp, ct) => sp.GetRequiredService<IBookingMaintenance>().SendReviewRemindersAsync(ct)),
         new("identity-checks", TimeSpan.FromMinutes(15), (sp, ct) => sp.GetRequiredService<IHostVerificationService>().ReconcileDocumentChecksAsync(ct)),

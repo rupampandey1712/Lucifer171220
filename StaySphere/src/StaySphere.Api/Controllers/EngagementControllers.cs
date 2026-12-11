@@ -24,6 +24,8 @@ using StaySphere.Contracts.Properties;
 using StaySphere.Contracts.Reviews;
 using StaySphere.Contracts.Support;
 
+using StaySphere.Domain.Common;
+
 namespace StaySphere.Api.Controllers;
 
 [Route("api/v{version:apiVersion}/reviews")]
@@ -181,8 +183,27 @@ public sealed class SupportController(ISupportService support) : ApiControllerBa
 [Route("api/v{version:apiVersion}/host")]
 [Authorize(Policy = Policies.CanManageProperty)]
 public sealed class HostController(IPropertyService properties, IReservationService reservations, IPaymentService payments, IReviewService reviews,
-    IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification, IPricingAdvisorService pricing) : ApiControllerBase
+    IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification, IPricingAdvisorService pricing,
+    Application.Catalog.IArrivalGuideService arrival) : ApiControllerBase
 {
+    /// <summary>The listing's digital check-in guide (204 when there isn't one). Includes the decrypted codes: it's your listing.</summary>
+    [HttpGet("properties/{id:guid}/arrival-guide")]
+    public async Task<ActionResult<Contracts.Properties.HostArrivalGuideDto>> ArrivalGuide(Guid id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var result = await arrival.GetForHostAsync(id, ct);
+        if (result.IsSuccess && result.Value is null) return NoContent();
+        return FromResult(result.IsSuccess ? Result<Contracts.Properties.HostArrivalGuideDto>.Ok(result.Value!) : Result<Contracts.Properties.HostArrivalGuideDto>.Failure(result.Error!));
+    }
+
+    /// <summary>Creates or updates the guide. Door code / Wi-Fi password: omit (null) to keep, "" to clear. Stored encrypted.</summary>
+    [HttpPut("properties/{id:guid}/arrival-guide")]
+    public async Task<ActionResult<Contracts.Properties.HostArrivalGuideDto>> SaveArrivalGuide(Guid id, Contracts.Properties.ArrivalGuideRequest request, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await arrival.SaveAsync(id, request, ct));
+    }
+
     /// <summary>Smart pricing: an explainable suggested base price and weekend adjustment, with a 60-day calendar. Advisory only.</summary>
     [HttpGet("properties/{id:guid}/pricing-suggestion")]
     [FeatureGate("DynamicPricing")]
