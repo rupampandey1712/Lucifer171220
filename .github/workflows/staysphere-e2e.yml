@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Start full stack (docker compose)
         working-directory: StaySphere
         run: |
@@ -25,13 +25,13 @@ jobs:
           docker compose ps
           docker compose logs --tail 300 api
           exit 1
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with: { global-json-file: StaySphere/global.json }
       - name: Black-box API tests (through the web container's nginx)
         working-directory: StaySphere
         env: { STAYSPHERE_API_URL: 'http://localhost:5173' }
         run: dotnet test tests/StaySphere.ApiTests --logger "console;verbosity=normal"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: StaySphere/web/staysphere-web/package-lock.json }
       - name: Playwright
         working-directory: StaySphere/web/staysphere-web
@@ -47,6 +47,6 @@ jobs:
           tail -n 150 api.log
           # Playwright's page snapshot at the moment of each failure (readable without downloading the artifact)
           for f in web/staysphere-web/test-results/*/error-context.md; do [ -f "$f" ] && { echo "=== $f"; head -n 80 "$f"; }; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: e2e-report, path: "StaySphere/web/staysphere-web/playwright-report\nStaySphere/api.log" }

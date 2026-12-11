@@ -14,10 +14,10 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: meta
         run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with: { client-id: '${{ vars.AZURE_CLIENT_ID }}', tenant-id: '${{ vars.AZURE_TENANT_ID }}', subscription-id: '${{ vars.AZURE_SUBSCRIPTION_ID }}' }
       - working-directory: StaySphere
         run: |
@@ -31,7 +31,7 @@ jobs:
         run: |
           dotnet tool restore
           dotnet ef migrations bundle --project src/StaySphere.Infrastructure --startup-project src/StaySphere.Infrastructure -o efbundle --self-contained -r linux-x64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: efbundle, path: StaySphere/efbundle }
 
   deploy-staging:
@@ -39,10 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { name: efbundle }
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with: { client-id: '${{ vars.AZURE_CLIENT_ID }}', tenant-id: '${{ vars.AZURE_TENANT_ID }}', subscription-id: '${{ vars.AZURE_SUBSCRIPTION_ID }}' }
       - name: Infrastructure (Bicep)
         run: az deployment sub create -l ${{ vars.AZURE_LOCATION || 'westeurope' }} -f StaySphere/infrastructure/bicep/main.bicep -p StaySphere/infrastructure/bicep/env/staging.bicepparam -p imageTag=${{ needs.build-push.outputs.tag }}
@@ -56,10 +56,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { name: efbundle }
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with: { client-id: '${{ vars.AZURE_CLIENT_ID }}', tenant-id: '${{ vars.AZURE_TENANT_ID }}', subscription-id: '${{ vars.AZURE_SUBSCRIPTION_ID }}' }
       - run: az deployment sub create -l ${{ vars.AZURE_LOCATION || 'westeurope' }} -f StaySphere/infrastructure/bicep/main.bicep -p StaySphere/infrastructure/bicep/env/prod.bicepparam -p imageTag=${{ needs.build-push.outputs.tag }}
       - run: chmod +x efbundle && ./efbundle --connection "${{ secrets.PROD_SQL_MIGRATION_CONNECTION }}"
