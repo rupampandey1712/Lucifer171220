@@ -188,14 +188,36 @@ public sealed class MessagingService(
     public async Task<Result<MessageDto>> SendAsync(Guid conversationId, string body, CancellationToken ct)
     {
         var me = currentUser.RequireUserId();
-        var c = await db.Conversations.FirstOrDefaultAsync(x => x.Id == conversationId, ct);
-        if (c is null || !c.IsParticipant(me)) return NotFound;
-        var sent = c.Send(me, body, clock.GetUtcNow());
-        if (sent.IsFailure) return sent.Error!;
-        c.MarkRead(me, sent.Value.Id);
-        await db.SaveChangesAsync(ct);
-        await PushAsync(c, sent.Value, ct);
-        return ToDto(sent.Value, false);
+        for (var attempt = 1; ; attempt++)
+        {
+            var c = await db.Conversations.FirstOrDefaultAsync(x => x.Id == conversationId, ct);
+            if (c is null || !c.IsParticipant(me)) return NotFound;
+            var sent = c.Send(me, body, clock.GetUtcNow());
+            if (sent.IsFailure) return sent.Error!;
+            c.MarkRead(me, sent.Value.Id);
+            if (!await TrySaveAsync(attempt, ct)) continue;
+            await PushAsync(c, sent.Value, ct);
+            return ToDto(sent.Value, false);
+        }
+    }
+
+    // Other writes to the conversation row (the other side sending, read receipts) bump its row version. A send that
+    // loses that race reloads and retries; the message itself is new, so retrying can't duplicate or lose anything.
+    private const int MaxSaveAttempts = 5;
+
+    private async Task<bool> TrySaveAsync(int attempt, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException) when (attempt < MaxSaveAttempts)
+        {
+            db.ChangeTracker.Clear();
+            await Task.Delay(Random.Shared.Next(10, 30 * attempt), ct);
+            return false;
+        }
     }
 
     private static readonly byte[] PdfMagic = "%PDF-"u8.ToArray();
@@ -243,7 +265,7 @@ public sealed class MessagingService(
         var safeName = SafeFileName(fileName, extension);
 
         // Processing and uploading take a while; the conversation is loaded only now so a concurrent update (e.g. the
-        // other side reading it) doesn't make this save fail. One retry covers a race in the remaining short window.
+        // other side reading it) doesn't make this save fail. TrySaveAsync retries a race in the remaining short window.
         for (var attempt = 1; ; attempt++)
         {
             var c = await db.Conversations.FirstAsync(x => x.Id == conversationId, ct);
@@ -255,15 +277,7 @@ public sealed class MessagingService(
             }
 
             c.MarkRead(me, sent.Value.Id);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException) when (attempt < 2)
-            {
-                db.ChangeTracker.Clear();
-                continue;
-            }
+            if (!await TrySaveAsync(attempt, ct)) continue;
 
             await PushAsync(c, sent.Value, ct);
             return ToDto(sent.Value, false);
@@ -299,12 +313,15 @@ public sealed class MessagingService(
     public async Task<Result> MarkReadAsync(Guid conversationId, CancellationToken ct)
     {
         var me = currentUser.RequireUserId();
-        var c = await db.Conversations.FirstOrDefaultAsync(x => x.Id == conversationId, ct);
+        var c = await db.Conversations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == conversationId, ct);
         if (c is null || !c.IsParticipant(me)) return NotFound;
         var last = await db.Messages.Where(m => m.ConversationId == conversationId).OrderByDescending(m => m.SentAt).Select(m => (Guid?)m.Id).FirstOrDefaultAsync(ct);
         if (last is null) return Result.Success();
-        c.MarkRead(me, last.Value);
-        await db.SaveChangesAsync(ct);
+        // A single-column atomic update: the messages page calls this often, and a load-modify-save here used to fail
+        // with 409 whenever it raced a send or another read of the same conversation.
+        var conversations = db.Conversations.Where(x => x.Id == conversationId);
+        if (me == c.GuestId) await conversations.ExecuteUpdateAsync(s => s.SetProperty(x => x.GuestLastReadMessageId, last), ct);
+        else await conversations.ExecuteUpdateAsync(s => s.SetProperty(x => x.HostLastReadMessageId, last), ct);
         await SafePush(c.OtherParticipant(me), "ReadReceipt", new { conversationId, readerId = me, messageId = last }, ct);
         return Result.Success();
     }

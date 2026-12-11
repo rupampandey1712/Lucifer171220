@@ -75,12 +75,19 @@ public sealed class MessagingAttachmentTests(ApiFactory api)
     public async Task Uploads_survive_the_conversation_being_read_at_the_same_time()
     {
         // Regression: the messages page marks the conversation read while the photo is still processing.
+        // Both sides reading while one uploads and the other types used to fail with 409 under load (seen in CI).
         var (guest, host, conversationId) = await ConversationAsync();
-        var upload = UploadAsync(guest, conversationId, Png(), "street.png");
-        var reads = Enumerable.Range(0, 5).Select(i => (i % 2 == 0 ? guest : host).PostJsonAsync($"/api/v1/conversations/{conversationId}/read", new { }));
-        await Task.WhenAll(reads.Append(upload));
+        for (var round = 0; round < 3; round++)
+        {
+            var upload = UploadAsync(guest, conversationId, Png(), "street.png");
+            var reply = host.PostJsonAsync($"/api/v1/conversations/{conversationId}/messages", new { body = $"Looks great {round}" });
+            var reads = Enumerable.Range(0, 10).Select(i => (i % 2 == 0 ? guest : host).PostJsonAsync($"/api/v1/conversations/{conversationId}/read", new { })).ToList();
+            await Task.WhenAll(reads.Append(upload).Append(reply));
 
-        (await upload).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await upload).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await reply).StatusCode.ShouldBe(HttpStatusCode.OK);
+            foreach (var read in reads) (await read).IsSuccessStatusCode.ShouldBeTrue();
+        }
     }
 
     [Fact]
