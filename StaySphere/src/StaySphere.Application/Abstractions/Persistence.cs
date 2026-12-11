@@ -53,6 +53,7 @@ public interface IAppDbContext
     DbSet<CalendarExport> CalendarExports { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
+    DbSet<MessageTranslation> MessageTranslations { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<SupportTicket> SupportTickets { get; }
     DbSet<Report> Reports { get; }

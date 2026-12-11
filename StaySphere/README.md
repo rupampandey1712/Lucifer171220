@@ -197,6 +197,29 @@ blocked automatically.
   **suspend the user** (their sessions are revoked) or **suspend the listing** in the same step. Each review is audited
   and shows who reviewed it and when.
 
+## Live translation in messages
+
+Guests and hosts can write in their own language. Set **Profile → Language for translated messages** (28 languages).
+
+- **On request or automatically:** messages from the other side in another language get a **Translate** link. The
+  **Auto-translate** switch in the chat header translates new ones as they arrive (remembered on that device).
+  Translated text shows "Translated from Spanish · Show original". The header also shows what language the other
+  person reads.
+- **Language detection without a model:** each message's language is detected when it's sent: by script for
+  Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, CJK and Hangul, and by common words and tell-tale letters for
+  Latin-script languages. Short or unclear messages ("ok", "15:00") aren't guessed. So the app only offers to
+  translate what needs it, and auto-translate never sends same-language messages.
+- **Translated by the configured AI model, cached:** each message is translated at most once per language, in batches,
+  and the cached translation is shared by both participants. Use is capped at 300 messages per user per day.
+- **Private and safe:**
+  - Emails, phone numbers, links and `[contact hidden]` are swapped for placeholders before anything goes to the
+    model, then put back.
+  - Message text is passed as data and the model is told never to follow instructions in it.
+  - Every translation is screened like a message: contact details stay hidden until a confirmed booking, even when a
+    phone number was spelled out in words. A payment scam the rules only catch in translation, such as "págame por
+    transferencia", warns the reader and goes to the trust queue.
+- **Without a model** (`AI:Provider=Rules`, or no Gemini key), translation is hidden in the app and the API answers 503.
+
 ## Performance dashboard
 
 **Host → Performance** (`/host/performance`; the old `/host/analytics` redirects there). Pick the last 30 days, 90 days

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { ArrowLeft, Check, CheckCheck, EyeOff, FileText, Flag, MessageSquare, Paperclip, Send, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, EyeOff, FileText, Flag, Languages, MessageSquare, Paperclip, Send, ShieldAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '@/api/client';
@@ -10,6 +10,7 @@ import { useAuthStore } from '@/lib/auth-store';
 import { relativeTime } from '@/lib/format';
 import { invokeRealtime, onRealtime } from '@/lib/realtime';
 import { toast } from '@/lib/toast';
+import { languageName, mayNeedTranslation, useAutoTranslate, useMessageTranslations, useTranslationOptions, type TranslationState } from './translation';
 
 export function MessagesPage() {
   const { conversationId } = useParams();
@@ -53,6 +54,7 @@ export function MessagesPage() {
 
 function Chat({ conversationId, conversation }: { conversationId: string; conversation?: ConversationDto }) {
   const me = useAuthStore((s) => s.user?.id);
+  const target = useAuthStore((s) => s.user?.preferredLanguage) ?? 'en';
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [text, setText] = useState('');
@@ -75,6 +77,15 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
     });
     return () => { offTyping(); offRead(); offMsg(); };
   }, [conversationId, qc, me]);
+
+  const options = useTranslationOptions();
+  const canTranslate = options.data?.available === true;
+  const [auto, setAuto] = useAutoTranslate();
+  const translations = useMessageTranslations(conversationId, target, messages.data?.items, me, auto, canTranslate);
+  const [showOriginal, setShowOriginal] = useState<Set<string>>(new Set());
+  const toggleOriginal = (id: string) => setShowOriginal((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const targetName = languageName(target, options.data) ?? 'your language';
+  const otherLanguage = conversation?.otherUserLanguage && conversation.otherUserLanguage !== target ? languageName(conversation.otherUserLanguage, options.data) : undefined;
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages.data?.items.length, typing]);
 
@@ -126,24 +137,45 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-3">
           <button className="md:hidden" onClick={() => navigate('/messages')} aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
-          <div><p className="font-semibold">{conversation?.otherUserName ?? 'Conversation'}</p><p className="text-xs text-slate-500">{conversation?.propertyTitle}</p></div>
+          <div>
+            <p className="font-semibold">{conversation?.otherUserName ?? 'Conversation'}</p>
+            <p className="text-xs text-slate-500">{conversation?.propertyTitle}{canTranslate && otherLanguage && <> · reads {otherLanguage}</>}</p>
+          </div>
         </div>
-        <button className="btn-ghost !py-1.5 text-xs" onClick={() => report.mutate()}><Flag className="h-3.5 w-3.5" /> Report</button>
+        <div className="flex items-center gap-1">
+          {canTranslate && (
+            <button type="button" className={clsx('btn-ghost !py-1.5 text-xs', auto && '!bg-brand-50 !text-brand-800')} aria-pressed={auto}
+              onClick={() => setAuto(!auto)} title={`Translate messages into ${targetName} as they arrive`}>
+              <Languages className="h-3.5 w-3.5" /> Auto-translate{auto ? ` · ${targetName}` : ''}
+            </button>
+          )}
+          <button className="btn-ghost !py-1.5 text-xs" onClick={() => report.mutate()}><Flag className="h-3.5 w-3.5" /> Report</button>
+        </div>
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4" aria-live="polite">
         {messages.isLoading && <Skeleton className="h-16 w-2/3" />}
         {messages.data?.items.map((m) => {
           const mine = m.senderId === me;
+          const translation = canTranslate && mayNeedTranslation(m, me, target) ? translations.state[m.id] : undefined;
+          const translated = typeof translation === 'object' && translation.translated ? translation : undefined;
+          const original = showOriginal.has(m.id);
           return (
             <div key={m.id} className={clsx('flex flex-col', mine ? 'items-end' : 'items-start')}>
               <div className={clsx('max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm', mine ? 'rounded-br-md bg-brand-700 text-white' : 'rounded-bl-md bg-white')}>
                 {m.attachment && <Attachment attachment={m.attachment} mine={mine} />}
-                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                {m.body && <p className="whitespace-pre-wrap break-words" lang={translated && !original ? translated.language : m.language ?? undefined}>
+                  {translated && !original ? translated.text : m.body}
+                </p>}
+                {canTranslate && mayNeedTranslation(m, me, target) && (
+                  <TranslationControls state={translation} translated={translated} original={original} sourceName={languageName(translated?.sourceLanguage ?? m.language, options.data)}
+                    onTranslate={() => translations.request([m.id])} onToggle={() => toggleOriginal(m.id)} />
+                )}
                 <p className={clsx('mt-1 flex items-center justify-end gap-1 text-[10px]', mine ? 'text-teal-100' : 'text-slate-400')}>
                   {relativeTime(m.sentAt)} {mine && (m.isRead ? <CheckCheck className="h-3 w-3" aria-label="Read" /> : <Check className="h-3 w-3" aria-label="Sent" />)}
                 </p>
               </div>
               {m.safety && <SafetyNotice safety={m.safety} mine={mine} />}
+              {translated?.safety && <SafetyNotice safety={translated.safety} mine={mine} />}
             </div>
           );
         })}
@@ -164,6 +196,27 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
 }
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+/** Under a message from the other side: translate it, or say what it was translated from with a way back to the original. */
+function TranslationControls({ state, translated, original, sourceName, onTranslate, onToggle }: {
+  state?: TranslationState; translated?: Extract<TranslationState, object>; original: boolean; sourceName?: string;
+  onTranslate: () => void; onToggle: () => void;
+}) {
+  const link = 'font-medium text-brand-700 underline-offset-2 hover:underline';
+  if (state === 'loading') return <p className="mt-1 text-[11px] text-slate-500" role="status">Translating…</p>;
+  if (state === 'error')
+    return <p className="mt-1 text-[11px] text-slate-500">Couldn't translate. <button type="button" className={link} onClick={onTranslate}>Try again</button></p>;
+  if (translated)
+    return (
+      <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
+        <Languages className="h-3 w-3" aria-hidden />
+        {original ? 'Original' : `Translated${sourceName ? ` from ${sourceName}` : ''}`} ·
+        <button type="button" className={link} onClick={onToggle}>{original ? 'Show translation' : 'Show original'}</button>
+      </p>
+    );
+  if (state) return null; // already in the reader's language
+  return <button type="button" className={clsx('mt-1 text-[11px]', link)} onClick={onTranslate}>Translate</button>;
+}
 
 type SafetyDto = NonNullable<MessageDto['safety']>;
 

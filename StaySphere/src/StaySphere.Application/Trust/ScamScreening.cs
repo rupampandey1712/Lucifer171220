@@ -100,6 +100,53 @@ public static partial class MessageScreening
             return mask ? Hidden : m.Value;
         });
 
+    [GeneratedRegex(@"\[#(\d{1,3})\]", RegexOptions.CultureInvariant, 200)]
+    private static partial Regex Placeholder();
+
+    /// <summary>
+    /// Swaps contact details (and the <see cref="Hidden"/> marker) for numbered placeholders — <c>[#1]</c>, <c>[#2]</c> —
+    /// before text goes to a translation model, so they're never sent to it and come back exactly as written.
+    /// </summary>
+    public static (string Text, IReadOnlyList<string> Values) Protect(string text)
+    {
+        var values = new List<string>();
+        string Token(string value)
+        {
+            values.Add(value);
+            return $"[#{values.Count}]";
+        }
+
+        // A literal "[#1]" typed by a user is not a placeholder; the hidden marker splits the text so the rules can't
+        // match across it.
+        var segments = text.Replace("[#", "[ #", StringComparison.Ordinal).Split(Hidden);
+        var result = new System.Text.StringBuilder(text.Length + 16);
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (i > 0) result.Append(Token(Hidden));
+            var segment = Email().Replace(segments[i], m => Token(m.Value));
+            segment = Link().Replace(segment, m => IsOwnDomain(m.Value) ? m.Value : Token(m.Value));
+            segment = PhoneCandidate().Replace(segment, m =>
+                m.Value.Count(char.IsAsciiDigit) >= 9 && !IsoDates().IsMatch(m.Value.Trim()) ? Token(m.Value) : m.Value);
+            result.Append(segment);
+        }
+        return (result.ToString(), values);
+    }
+
+    /// <summary>Puts the values <see cref="Protect"/> took out back into the translated text; any the model dropped are appended.</summary>
+    public static string Restore(string translated, IReadOnlyList<string> values)
+    {
+        var used = new bool[values.Count];
+        var restored = Placeholder().Replace(translated, m =>
+        {
+            var i = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) - 1;
+            if (i < 0 || i >= values.Count) return string.Empty;
+            used[i] = true;
+            return values[i];
+        });
+        var missing = values.Where((_, i) => !used[i]).ToList();
+        return missing.Count == 0 ? restored : $"{restored.TrimEnd()} {string.Join(' ', missing)}";
+    }
+
     private static bool IsOwnDomain(string url) => url.Contains("staysphere", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>What each side of the conversation is told about a screened message.</summary>

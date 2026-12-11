@@ -1052,6 +1052,10 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
                     b.Property<int>("Safety")
                         .HasColumnType("int");
 
@@ -1069,6 +1073,45 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .HasFilter("[Safety] <> 0");
 
                     b.ToTable("Messages", "engagement");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.MessageTranslation", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Engine")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("RequestedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Safety")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceLanguage")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("MessageId", "Language");
+
+                    b.HasIndex("RequestedById", "CreatedAt");
+
+                    b.ToTable("MessageTranslations", "engagement");
                 });
 
             modelBuilder.Entity("StaySphere.Domain.Engagement.Notification", b =>
@@ -1637,6 +1680,13 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nchar(3)")
                         .IsFixedLength();
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)")
+                        .HasDefaultValue("en");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -3150,6 +3200,15 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Attachment");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Engagement.MessageTranslation", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Engagement.Message", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StaySphere.Domain.Engagement.PriceAlert", b =>

@@ -9,14 +9,15 @@ public sealed record ResetPasswordRequest(Guid UserId, string Token, string NewP
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public sealed record UserDto(Guid Id, string Email, string DisplayName, string? AvatarUrl, string? Bio, string PreferredCurrency,
-    bool EmailConfirmed, IReadOnlyList<string> Roles, DateTimeOffset CreatedAt);
+    bool EmailConfirmed, IReadOnlyList<string> Roles, DateTimeOffset CreatedAt, string PreferredLanguage = "en");
 
 public sealed record AuthResponse(string AccessToken, DateTimeOffset AccessTokenExpiresAt, UserDto User);
 
 /// <summary>Internal: the refresh token is never serialized to the body; the API writes it into an HttpOnly cookie.</summary>
 public sealed record AuthResult(AuthResponse Response, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
 
-public sealed record UpdateProfileRequest(string DisplayName, string? Bio, string PreferredCurrency);
+/// <param name="PreferredLanguage">ISO 639-1 code messages are translated into; null keeps the current one.</param>
+public sealed record UpdateProfileRequest(string DisplayName, string? Bio, string PreferredCurrency, string? PreferredLanguage = null);
 
 /// <param name="Purpose">Terms, Privacy, MarketingEmails or ProductAnalytics.</param>
 public sealed record ConsentDto(string Purpose, bool Granted, bool Required, string PolicyVersion, DateTimeOffset? RecordedAt);

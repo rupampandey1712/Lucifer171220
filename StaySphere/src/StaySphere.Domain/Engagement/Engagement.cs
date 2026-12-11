@@ -54,21 +54,22 @@ public sealed class Conversation : AggregateRoot
 
     public Guid OtherParticipant(Guid userId) => userId == GuestId ? HostId : GuestId;
 
-    public Result<Message> Send(Guid senderId, string body, DateTimeOffset now, MessageSafety safety = MessageSafety.None) =>
-        Send(senderId, body, null, now, safety);
+    public Result<Message> Send(Guid senderId, string body, DateTimeOffset now, MessageSafety safety = MessageSafety.None, string? language = null) =>
+        Send(senderId, body, null, now, safety, language);
 
     /// <summary>
     /// Sends a message; with an attachment the text is optional (a caption). <paramref name="safety"/> records what the
-    /// trust checks did to it (contact details masked, off-platform payment warning) so both sides see the right notice.
+    /// trust checks did to it (contact details masked, off-platform payment warning) so both sides see the right notice;
+    /// <paramref name="language"/> is the detected language of the text (ISO 639-1), when known.
     /// </summary>
     public Result<Message> Send(Guid senderId, string body, MessageAttachment? attachment, DateTimeOffset now,
-        MessageSafety safety = MessageSafety.None)
+        MessageSafety safety = MessageSafety.None, string? language = null)
     {
         if (!IsParticipant(senderId)) return Error.Forbidden("conversation.not_participant", "You are not part of this conversation.");
         var text = body.Trim();
         if (text.Length > 4000 || (text.Length == 0 && attachment is null))
             return Error.Validation("message.length", "Messages must be between 1 and 4000 characters.");
-        var message = new Message(Id, senderId, text, now, attachment) { Safety = safety };
+        var message = new Message(Id, senderId, text, now, attachment) { Safety = safety, Language = text.Length == 0 ? null : language };
         _messages.Add(message);
         LastMessageAt = now;
         Raise(new MessageSentDomainEvent(Id, message.Id, senderId, OtherParticipant(senderId)));
@@ -103,6 +104,45 @@ public sealed class Message : Entity
     public DateTimeOffset SentAt { get; private set; }
     public MessageAttachment? Attachment { get; private set; }
     public MessageSafety Safety { get; internal init; }
+    /// <summary>Detected language of <see cref="Body"/> (ISO 639-1); null when too short or unclear to tell.</summary>
+    public string? Language { get; internal init; }
+}
+
+/// <summary>
+/// A message translated into one language, kept so each message is translated at most once per language (both
+/// participants and every later view reuse it). <see cref="Text"/> has been through the same trust screening as messages.
+/// </summary>
+public sealed class MessageTranslation
+{
+    public const int MaxTextLength = 8000;
+
+    private MessageTranslation() { }
+
+    public MessageTranslation(Guid messageId, string language, string? sourceLanguage, string text, MessageSafety safety, string engine,
+        Guid requestedById, DateTimeOffset createdAt)
+    {
+        MessageId = messageId;
+        Language = language;
+        SourceLanguage = sourceLanguage;
+        Text = text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+        Safety = safety;
+        Engine = engine;
+        RequestedById = requestedById;
+        CreatedAt = createdAt;
+    }
+
+    public Guid MessageId { get; private set; }
+    /// <summary>The language translated into (ISO 639-1).</summary>
+    public string Language { get; private set; } = default!;
+    /// <summary>The language the model says the message was written in.</summary>
+    public string? SourceLanguage { get; private set; }
+    public string Text { get; private set; } = default!;
+    /// <summary>What screening found in the translated text (it can reveal what the original hid, e.g. a scam phrase in another language).</summary>
+    public MessageSafety Safety { get; private set; }
+    public string Engine { get; private set; } = default!;
+    /// <summary>Who asked for it: model calls are capped per user per day.</summary>
+    public Guid RequestedById { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
 }
 
 /// <summary>What the trust checks did to a message.</summary>

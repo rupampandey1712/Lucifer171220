@@ -38,6 +38,7 @@ public sealed class ProfileService(
         var id = currentUser.RequireUserId();
         var user = await db.Users.Include(u => u.Roles).FirstAsync(u => u.Id == id, ct);
         user.UpdateProfile(request.DisplayName, request.Bio, request.PreferredCurrency);
+        if (StaySphere.Application.Engagement.Languages.Normalize(request.PreferredLanguage) is { } language) user.SetPreferredLanguage(language);
         await db.SaveChangesAsync(ct);
         return UserMapper.ToDto(user);
     }

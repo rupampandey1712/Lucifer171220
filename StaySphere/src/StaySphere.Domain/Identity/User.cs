@@ -45,6 +45,8 @@ public sealed class User : AggregateRoot
     public string? Bio { get; private set; }
     public string? AvatarUrl { get; private set; }
     public string PreferredCurrency { get; private set; } = "USD";
+    /// <summary>ISO 639-1 code of the language the user reads; messages from others can be translated into it.</summary>
+    public string PreferredLanguage { get; private set; } = "en";
     public bool EmailConfirmed { get; private set; }
     public UserStatus Status { get; private set; } = UserStatus.Active;
     public int AccessFailedCount { get; private set; }
@@ -126,6 +128,8 @@ public sealed class User : AggregateRoot
         Bio = bio?.Trim();
         PreferredCurrency = preferredCurrency.ToUpperInvariant();
     }
+
+    public void SetPreferredLanguage(string language) => PreferredLanguage = language.Trim().ToLowerInvariant();
 
     public void SetAvatar(string url) => AvatarUrl = url;
 

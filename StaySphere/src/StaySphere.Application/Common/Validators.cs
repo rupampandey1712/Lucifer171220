@@ -67,6 +67,8 @@ public sealed class UpdateProfileRequestValidator : AbstractValidator<UpdateProf
         RuleFor(x => x.DisplayName).NotEmpty().MaximumLength(80);
         RuleFor(x => x.Bio).MaximumLength(1000);
         RuleFor(x => x.PreferredCurrency).Currency();
+        RuleFor(x => x.PreferredLanguage).Must(l => l is null || StaySphere.Application.Engagement.Languages.Normalize(l) is not null)
+            .WithMessage("That language isn't supported.");
     }
 }
 

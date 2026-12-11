@@ -26,6 +26,13 @@ public interface IFraudService
     /// </summary>
     Task<MessageScreen> ScreenMessageAsync(Conversation conversation, Guid senderId, string text, CancellationToken ct);
 
+    /// <summary>
+    /// Screens a translation of a message the same way: contact details are hidden until the two have a confirmed booking
+    /// (a translation can turn "five five five…" into digits), and a payment scam that only shows up in translation
+    /// (written in a language the rules don't read) is queued for review like any other.
+    /// </summary>
+    Task<MessageScreen> ScreenTranslationAsync(Conversation conversation, Message original, string translated, CancellationToken ct);
+
     /// <summary>Looks for the same photo on another host's listing — a sign of a copied (fake) listing.</summary>
     Task ReviewListingPhotoAsync(Guid propertyId, Guid imageId, Guid hostId, CancellationToken ct);
 }
@@ -145,6 +152,16 @@ public sealed class FraudService(IAppDbContext db, ICurrencyService currency, Ti
                     $"Shared contact details before a booking in {earlier + 1} messages in 24 h ({string.Join(", ", screen.ContactKinds)}).", ct);
         }
 
+        return screen;
+    }
+
+    public async Task<MessageScreen> ScreenTranslationAsync(Conversation conversation, Message original, string translated, CancellationToken ct)
+    {
+        var mask = original.Safety.HasFlag(MessageSafety.ContactMasked) || !await HaveConfirmedBookingAsync(conversation.GuestId, conversation.HostId, ct);
+        var screen = MessageScreening.Screen(translated, mask);
+        if (screen.AsksOffPlatformPayment && !original.Safety.HasFlag(MessageSafety.OffPlatformPayment))
+            await QueueOnceAsync("Conversation", conversation.Id, original.SenderId, Rules.OffPlatformPayment, 80,
+                $"Asked to pay outside StaySphere ({string.Join(", ", screen.PaymentSignals)}), found when translating a message: “{Excerpt(screen.Text)}”", ct);
         return screen;
     }
 

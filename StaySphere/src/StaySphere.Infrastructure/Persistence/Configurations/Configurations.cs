@@ -27,6 +27,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Bio).HasMaxLength(1000);
         b.Property(x => x.AvatarUrl).HasMaxLength(1000);
         b.Property(x => x.PreferredCurrency).HasMaxLength(3).IsFixedLength();
+        b.Property(x => x.PreferredLanguage).HasMaxLength(8).HasDefaultValue("en");
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.SecurityStamp).HasMaxLength(64);
         b.Property(x => x.HostVerification).HasConversion<string>().HasMaxLength(20);
@@ -521,7 +522,23 @@ internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
             a.Property(p => p.ContentType).HasColumnName("AttachmentContentType").HasMaxLength(100);
             a.Property(p => p.SizeBytes).HasColumnName("AttachmentSize");
         });
+        b.Property(x => x.Language).HasMaxLength(8);
         b.HasIndex(x => new { x.ConversationId, x.SentAt });
+    }
+}
+
+internal sealed class MessageTranslationConfiguration : IEntityTypeConfiguration<MessageTranslation>
+{
+    public void Configure(EntityTypeBuilder<MessageTranslation> b)
+    {
+        b.ToTable("MessageTranslations", "engagement");
+        b.HasKey(x => new { x.MessageId, x.Language });
+        b.Property(x => x.Language).HasMaxLength(8);
+        b.Property(x => x.SourceLanguage).HasMaxLength(8);
+        b.Property(x => x.Text).HasMaxLength(MessageTranslation.MaxTextLength);
+        b.Property(x => x.Engine).HasMaxLength(40);
+        b.HasOne<Message>().WithMany().HasForeignKey(x => x.MessageId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.RequestedById, x.CreatedAt }); // daily cap per user
     }
 }
 

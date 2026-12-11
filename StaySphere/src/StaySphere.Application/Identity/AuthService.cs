@@ -293,7 +293,7 @@ public static class UserMapper
 {
     public static UserDto ToDto(User user) =>
         new(user.Id, user.Email, user.DisplayName, user.AvatarUrl, user.Bio, user.PreferredCurrency, user.EmailConfirmed,
-            user.Roles.Select(r => r.Role).OrderBy(r => r).ToList(), user.CreatedAt);
+            user.Roles.Select(r => r.Role).OrderBy(r => r).ToList(), user.CreatedAt, user.PreferredLanguage);
 }
 
 public static class EmailTemplates

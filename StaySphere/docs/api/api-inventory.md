@@ -25,7 +25,7 @@ The **RL** column gives the rate-limit policy.
 | POST | /auth/forgot-password | Anon | | `auth-strict` |
 | POST | /auth/reset-password | Anon (token) | | `auth-strict` |
 | POST | /auth/change-password | User | | `auth` |
-| GET/PUT | /me, /me/profile | User | | |
+| GET/PUT | /me, /me/profile `{displayName, bio, preferredCurrency, preferredLanguage?}` | User | | `preferredLanguage`: ISO 639-1 code messages are translated into (400 unsupported) |
 | POST | /me/avatar | User | | `upload` |
 | GET | /me/export | User | | `auth` (GDPR export) |
 | GET | /me/consents | User | | Terms, Privacy, MarketingEmails, ProductAnalytics with policy version |
@@ -150,7 +150,9 @@ The **RL** column gives the rate-limit policy.
 | GET | /conversations | User |
 | POST | /conversations `{propertyId, reservationId?, message}` | User |
 | GET | /conversations/{id}/messages?before | Participant |
-| POST | /conversations/{id}/messages | Participant, RL `messaging` — screened: contact details masked until a confirmed booking; off-platform payment requests flagged. `MessageDto.safety {kind: payment\|contact, notice}` is worded for the viewer |
+| POST | /conversations/{id}/messages | Participant, RL `messaging` — screened: contact details masked until a confirmed booking; off-platform payment requests flagged. `MessageDto.safety {kind: payment\|contact, notice}` is worded for the viewer; `MessageDto.language` is the detected language (null when unclear). `ConversationDto.otherUserLanguage` is the language the other side reads |
+| POST | /conversations/{id}/translations `{messageIds[≤20], language?}` → `[{messageId, language, sourceLanguage, text, translated, safety?}]` | Participant, RL `ai` — default language: the reader's; cached per message+language; contact details never sent to the model; translations screened (safety = what the translation revealed); 422 bad batch/language, 503 no model, 429 over 300/day |
+| GET | /translation → `{available, languages[{code, name, nativeName}]}` | Anon, cached 5 min |
 | POST | /conversations/{id}/attachments (multipart: file, caption?) — image (re-encoded) or PDF (no active content), ≤5 MB | Participant, RL `upload` |
 | GET | /conversations/{id}/messages/{messageId}/attachment — private file, `no-store`, sandbox CSP | Participant |
 | POST | /conversations/{id}/read | Participant |

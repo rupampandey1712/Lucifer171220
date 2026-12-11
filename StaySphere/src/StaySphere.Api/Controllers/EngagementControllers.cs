@@ -73,6 +73,16 @@ public sealed class FavoritesController(IFavoriteService favorites) : ApiControl
     }
 }
 
+/// <summary>Message translation: whether it's available and the languages it supports (also the preferred-language choices).</summary>
+[Route("api/v{version:apiVersion}/translation")]
+[AllowAnonymous]
+public sealed class TranslationController(IMessageTranslationService translation) : ApiControllerBase
+{
+    [HttpGet]
+    [ResponseCache(Duration = 300)]
+    public ActionResult<TranslationOptionsDto> Options() => Ok(translation.GetOptions());
+}
+
 [Route("api/v{version:apiVersion}/conversations")]
 [Authorize]
 public sealed class ConversationsController(IMessagingService messaging) : ApiControllerBase
@@ -94,6 +104,16 @@ public sealed class ConversationsController(IMessagingService messaging) : ApiCo
     [HttpPost("{id:guid}/messages")]
     [EnableRateLimiting(RateLimitPolicies.Messaging)]
     public async Task<ActionResult<MessageDto>> Send(Guid id, SendMessageRequest request, CancellationToken ct) => FromResult(await messaging.SendAsync(id, request.Body, ct));
+
+    /// <summary>
+    /// Translates up to 20 messages into the given language (default: your preferred language). Cached per message and
+    /// language; contact details are never sent to the model; 503 when no model is configured, 429 over the daily cap.
+    /// </summary>
+    [HttpPost("{id:guid}/translations")]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
+    public async Task<ActionResult<IReadOnlyList<MessageTranslationDto>>> Translate(Guid id, TranslateMessagesRequest request,
+        [FromServices] Application.Engagement.IMessageTranslationService translation, CancellationToken ct) =>
+        FromResult(await translation.TranslateAsync(id, request, ct));
 
     /// <summary>Attach an image (JPEG/PNG/WebP, re-encoded) or a PDF (no scripts/actions) up to 5 MB, with an optional caption.</summary>
     [HttpPost("{id:guid}/attachments")]

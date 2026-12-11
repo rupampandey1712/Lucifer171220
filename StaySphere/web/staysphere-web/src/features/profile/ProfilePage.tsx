@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { UserDto } from '@/api/types';
 import { Badge, Modal, PageHeader } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
+import { useTranslationOptions } from '@/features/messages/translation';
 import { prettyDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { ConsentSettings } from './ConsentSettings';
@@ -14,11 +15,15 @@ import { ConsentSettings } from './ConsentSettings';
 export function ProfilePage() {
   const user = useAuthStore((s) => s.user)!;
   const setUser = useAuthStore((s) => s.setUser);
+  const languages = useTranslationOptions();
   const clear = useAuthStore((s) => s.clear);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const profile = useForm({ defaultValues: { displayName: user.displayName, bio: user.bio ?? '', preferredCurrency: user.preferredCurrency } });
+  const profile = useForm({ defaultValues: { displayName: user.displayName, bio: user.bio ?? '', preferredCurrency: user.preferredCurrency, preferredLanguage: user.preferredLanguage ?? 'en' } });
+  // The language list loads after the form: select the saved language once its option exists.
+  const { setValue } = profile;
+  useEffect(() => { if (languages.data) setValue('preferredLanguage', user.preferredLanguage ?? 'en'); }, [languages.data, setValue, user.preferredLanguage]);
   const pwd = useForm({ defaultValues: { currentPassword: '', newPassword: '' } });
 
   const save = useMutation({ mutationFn: (v: object) => api<UserDto>('/me/profile', { method: 'PUT', body: v }), onSuccess: (u) => { setUser(u); toast.success('Profile updated'); }, onError: (e) => toast.error((e as Error).message) });
@@ -46,6 +51,13 @@ export function ProfilePage() {
           <div><label className="label" htmlFor="dn">Display name</label><input id="dn" className="input" {...profile.register('displayName', { required: true })} /></div>
           <div><label className="label" htmlFor="bio">About you</label><textarea id="bio" className="input" rows={3} {...profile.register('bio')} /></div>
           <div><label className="label" htmlFor="cur">Preferred currency</label><select id="cur" className="input" {...profile.register('preferredCurrency')}>{['USD', 'EUR', 'GBP', 'INR', 'JPY', 'AUD', 'CAD'].map((c) => <option key={c}>{c}</option>)}</select></div>
+          <div>
+            <label className="label" htmlFor="lang">Language for translated messages</label>
+            <select id="lang" className="input" {...profile.register('preferredLanguage')}>
+              {(languages.data?.languages ?? [{ code: 'en', name: 'English', nativeName: 'English' }]).map((l) => <option key={l.code} value={l.code}>{l.nativeName === l.name ? l.name : `${l.nativeName} (${l.name})`}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">Messages from hosts and guests in other languages can be translated into this one.</p>
+          </div>
           <button className="btn-primary" disabled={save.isPending}>Save</button>
         </form>
       </section>

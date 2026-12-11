@@ -2788,6 +2788,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{id}/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translates up to 20 messages into the given language (default: your preferred language). Cached per message and
+         *     language; contact details are never sent to the model; 503 when no model is configured, 429 over the daily cap.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Engagement.TranslateMessagesRequest"];
+                    "text/json": components["schemas"]["Engagement.TranslateMessagesRequest"];
+                    "application/*+json": components["schemas"]["Engagement.TranslateMessagesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Engagement.MessageTranslationDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{id}/attachments": {
         parameters: {
             query?: never;
@@ -10270,6 +10339,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Engagement.TranslationOptionsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wishlists": {
         parameters: {
             query?: never;
@@ -11360,6 +11486,7 @@ export interface components {
             displayName: string;
             bio?: string | null;
             preferredCurrency: string;
+            preferredLanguage?: string | null;
         };
         "Auth.UserDto": {
             /** Format: uuid */
@@ -11373,6 +11500,7 @@ export interface components {
             roles: string[];
             /** Format: date-time */
             createdAt: string;
+            preferredLanguage: string;
         };
         "Auth.VerifyEmailRequest": {
             /** Format: uuid */
@@ -11683,6 +11811,7 @@ export interface components {
             lastMessageAt: string;
             /** Format: int32 */
             unreadCount: number;
+            otherUserLanguage?: string | null;
         };
         "Engagement.CreatePriceAlertRequest": {
             /** Format: uuid */
@@ -11701,6 +11830,11 @@ export interface components {
         };
         "Engagement.JoinWishlistRequest": {
             token: string;
+        };
+        "Engagement.LanguageDto": {
+            code: string;
+            name: string;
+            nativeName: string;
         };
         "Engagement.MessageAttachmentDto": {
             fileName: string;
@@ -11722,10 +11856,20 @@ export interface components {
             isRead: boolean;
             attachment?: components["schemas"]["Engagement.MessageAttachmentDto"];
             safety?: components["schemas"]["Engagement.MessageSafetyDto"];
+            language?: string | null;
         };
         "Engagement.MessageSafetyDto": {
             kind: string;
             notice: string;
+        };
+        "Engagement.MessageTranslationDto": {
+            /** Format: uuid */
+            messageId: string;
+            language: string;
+            sourceLanguage?: string | null;
+            text: string;
+            translated: boolean;
+            safety?: components["schemas"]["Engagement.MessageSafetyDto"];
         };
         "Engagement.NotificationDto": {
             /** Format: uuid */
@@ -11780,6 +11924,14 @@ export interface components {
             /** Format: uuid */
             reservationId?: string | null;
             message: string;
+        };
+        "Engagement.TranslateMessagesRequest": {
+            messageIds: string[];
+            language?: string | null;
+        };
+        "Engagement.TranslationOptionsDto": {
+            available: boolean;
+            languages: components["schemas"]["Engagement.LanguageDto"][];
         };
         "Engagement.WishlistDto": {
             /** Format: uuid */

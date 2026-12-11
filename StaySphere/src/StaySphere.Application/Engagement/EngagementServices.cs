@@ -118,7 +118,7 @@ public sealed class MessagingService(
 
         var otherIds = rows.Select(r => r.OtherId).Distinct().ToList();
         var users = await db.Users.AsNoTracking().Where(u => otherIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.DisplayName, u.AvatarUrl }).ToDictionaryAsync(u => u.Id, ct);
+            .Select(u => new { u.Id, u.DisplayName, u.AvatarUrl, u.PreferredLanguage }).ToDictionaryAsync(u => u.Id, ct);
 
         var result = new List<ConversationDto>(rows.Count);
         foreach (var r in rows)
@@ -128,7 +128,8 @@ public sealed class MessagingService(
             var unread = await db.Messages.CountAsync(m => m.ConversationId == r.Id && m.SenderId != me && m.SentAt > lastReadAt, ct);
             var other = users.GetValueOrDefault(r.OtherId);
             result.Add(new ConversationDto(r.Id, r.PropertyId, r.Property.Title, r.Property.Image, r.ReservationId, r.OtherId,
-                other?.DisplayName ?? "StaySphere user", other?.AvatarUrl, r.Last?.Body, r.Last?.SentAt ?? r.LastMessageAt, unread));
+                other?.DisplayName ?? "StaySphere user", other?.AvatarUrl, r.Last?.Body, r.Last?.SentAt ?? r.LastMessageAt, unread,
+                other?.PreferredLanguage));
         }
 
         return result;
@@ -161,7 +162,7 @@ public sealed class MessagingService(
         }
 
         var screen = await fraud.ScreenMessageAsync(conversation, me, request.Message, ct);
-        var sent = conversation.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety);
+        var sent = conversation.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety, LanguageDetector.Detect(screen.Text));
         if (sent.IsFailure) return sent.Error!;
         await db.SaveChangesAsync(ct);
         await PushAsync(conversation, sent.Value, ct);
@@ -197,7 +198,7 @@ public sealed class MessagingService(
             if (c is null || !c.IsParticipant(me)) return NotFound;
             // Screened inside the retry loop: a retry clears the unit of work, including any alert the screening queued.
             var screen = await fraud.ScreenMessageAsync(c, me, body, ct);
-            var sent = c.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety);
+            var sent = c.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety, LanguageDetector.Detect(screen.Text));
             if (sent.IsFailure) return sent.Error!;
             c.MarkRead(me, sent.Value.Id);
             if (!await TrySaveAsync(attempt, ct)) continue;
@@ -275,7 +276,8 @@ public sealed class MessagingService(
         {
             var c = await db.Conversations.FirstAsync(x => x.Id == conversationId, ct);
             var screen = await fraud.ScreenMessageAsync(c, me, caption ?? string.Empty, ct);
-            var sent = c.Send(me, screen.Text, new MessageAttachment(key, safeName, contentType, stored.LongLength), clock.GetUtcNow(), screen.Safety);
+            var sent = c.Send(me, screen.Text, new MessageAttachment(key, safeName, contentType, stored.LongLength), clock.GetUtcNow(), screen.Safety,
+                LanguageDetector.Detect(screen.Text));
             if (sent.IsFailure)
             {
                 await storage.DeleteAsync(StorageContainers.MessageAttachments, key, ct);
@@ -316,7 +318,7 @@ public sealed class MessagingService(
     private static MessageDto ToDto(Message m, bool isRead, Guid viewerId) => new(m.Id, m.ConversationId, m.SenderId, m.Body, m.SentAt, isRead,
         m.Attachment is null ? null : new MessageAttachmentDto(m.Attachment.FileName, m.Attachment.ContentType, m.Attachment.SizeBytes,
             $"/api/v1/conversations/{m.ConversationId}/messages/{m.Id}/attachment"),
-        ToSafetyDto(m.Safety, m.SenderId == viewerId));
+        ToSafetyDto(m.Safety, m.SenderId == viewerId), m.Language);
 
     private static MessageSafetyDto? ToSafetyDto(MessageSafety safety, bool viewerIsSender) =>
         MessageScreening.NoticeFor(safety, viewerIsSender) is { } notice

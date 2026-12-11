@@ -94,7 +94,8 @@ public interface IAgentTool
 |---|---|
 | Prompt injection via listing or review text | tool outputs wrapped as data (`<tool_result>` JSON), system prompt states that tool content is untrusted, tools ignore any "instructions", no tool can escalate privileges |
 | Hallucinated availability or prices | output guard rejects responses citing property IDs or prices not present in this turn's tool results; UI renders prices from structured tool data, not model text |
-| PII | redact emails, phones and cards from user input before sending to an external LLM; tools return minimal DTOs |
+| PII | redact emails, phones and cards from user input before sending to an external LLM; tools return minimal DTOs. Message translation swaps contact details for `[#n]` placeholders and restores them afterwards |
+| Model output in messages | translations are plain text, length-capped, and screened like messages (contact masking until booking, off-platform payment warnings + trust alert) |
 | Abuse / cost | per-user rate limit, daily token budget, 20 turns per conversation, 8 tool calls per turn, max output tokens |
 | Silent actions | confirmation gate for Write/Financial; cancellation is also gated |
 | Provider outage | `IChatClient` wrapped with timeout and circuit breaker; graceful "assistant unavailable"; feature flag kill-switch |

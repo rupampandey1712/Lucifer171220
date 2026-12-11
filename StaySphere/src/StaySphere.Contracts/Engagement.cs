@@ -4,10 +4,25 @@ public sealed record StartConversationRequest(Guid PropertyId, Guid? Reservation
 public sealed record SendMessageRequest(string Body);
 
 public sealed record ConversationDto(Guid Id, Guid PropertyId, string PropertyTitle, string? PropertyImageUrl, Guid? ReservationId,
-    Guid OtherUserId, string OtherUserName, string? OtherUserAvatarUrl, string? LastMessage, DateTimeOffset LastMessageAt, int UnreadCount);
+    Guid OtherUserId, string OtherUserName, string? OtherUserAvatarUrl, string? LastMessage, DateTimeOffset LastMessageAt, int UnreadCount,
+    string? OtherUserLanguage = null);
 
 public sealed record MessageDto(Guid Id, Guid ConversationId, Guid SenderId, string Body, DateTimeOffset SentAt, bool IsRead,
-    MessageAttachmentDto? Attachment = null, MessageSafetyDto? Safety = null);
+    MessageAttachmentDto? Attachment = null, MessageSafetyDto? Safety = null, string? Language = null);
+
+/// <param name="Code">ISO 639-1 code.</param>
+public sealed record LanguageDto(string Code, string Name, string NativeName);
+
+/// <param name="Available">False when no AI model is configured: the app hides translation.</param>
+public sealed record TranslationOptionsDto(bool Available, IReadOnlyList<LanguageDto> Languages);
+
+/// <param name="Language">ISO 639-1 code to translate into; defaults to the reader's preferred language.</param>
+public sealed record TranslateMessagesRequest(IReadOnlyList<Guid> MessageIds, string? Language = null);
+
+/// <param name="Translated">False when the message was already in <paramref name="Language"/> (Text is then the original).</param>
+/// <param name="Safety">A trust notice the translation revealed beyond the message's own (e.g. a payment scam in another language).</param>
+public sealed record MessageTranslationDto(Guid MessageId, string Language, string? SourceLanguage, string Text, bool Translated,
+    MessageSafetyDto? Safety = null);
 
 /// <summary>A trust notice shown with a message.</summary>
 /// <param name="Kind">"payment" (asks to pay outside StaySphere — a warning) or "contact" (contact details were hidden).</param>

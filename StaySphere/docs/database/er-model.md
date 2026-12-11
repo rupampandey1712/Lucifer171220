@@ -64,7 +64,7 @@ erDiagram
 ### identity
 | Table | Key columns | Constraints / indexes |
 |---|---|---|
-| Users | Id, Email, NormalizedEmail, PasswordHash, EmailConfirmed, LockoutEnd, AccessFailedCount, Status, SecurityStamp | UQ(NormalizedEmail) |
+| Users | Id, Email, NormalizedEmail, PasswordHash, EmailConfirmed, LockoutEnd, AccessFailedCount, Status, SecurityStamp, PreferredCurrency, PreferredLanguage (ISO 639-1, default `en`) | UQ(NormalizedEmail) |
 | Roles / UserRoles | Guest, Host, Admin, SupportAgent | PK(UserId, RoleId) |
 | RefreshTokens | Id, UserId, TokenHash (SHA-256), FamilyId, ExpiresAt, RevokedAt, ReplacedById, CreatedByIp | UQ(TokenHash); IX(UserId, FamilyId) |
 | UserProfiles | UserId (PK/FK), DisplayName, AvatarBlobKey, Bio, PreferredCurrency, Locale | — |
@@ -125,7 +125,8 @@ transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 | Reviews | **UQ(ReservationId)** (one review per stay); six sub-ratings CK(BETWEEN 1 AND 5); Status (Published/Hidden/PendingModeration) |
 | ReviewResponses | UQ(ReviewId) |
 | Favorites | PK(UserId, PropertyId) |
-| Conversations / Participants / Messages | Messages IX(ConversationId, SentAt DESC); Participants.LastReadMessageId for read receipts; Messages.Safety flags (1 contact masked, 2 off-platform payment) with a filtered IX(SenderId, SentAt) WHERE Safety <> 0 |
+| Conversations / Participants / Messages | Messages IX(ConversationId, SentAt DESC); Participants.LastReadMessageId for read receipts; Messages.Safety flags (1 contact masked, 2 off-platform payment) with a filtered IX(SenderId, SentAt) WHERE Safety <> 0; Messages.Language (detected, nullable) |
+| MessageTranslations | PK(MessageId, Language), SourceLanguage, Text (screened), Safety, Engine, RequestedById, CreatedAt; FK → Messages (cascade); IX(RequestedById, CreatedAt) for the daily cap |
 | Notifications | IX(UserId, IsRead, CreatedAt DESC) |
 | SupportTickets | Status (Open/InProgress/WaitingForUser/Resolved/Closed), Priority, Category, AssigneeId |
 | Reports | TargetType, TargetId, Reason, Status |
