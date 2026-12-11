@@ -82,3 +82,4 @@ export type PriceAlert = S['Engagement.PriceAlertDto'];
 export type ArrivalGuide = S['Properties.ArrivalGuideDto'];
 export type HostArrivalGuide = S['Properties.HostArrivalGuideDto'];
 export type ArrivalGuideRequest = S['Properties.ArrivalGuideRequest'];
+export type ListingDraft = S['Properties.ListingDraftDto'];

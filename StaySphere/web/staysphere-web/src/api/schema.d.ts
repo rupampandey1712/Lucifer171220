@@ -3682,6 +3682,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/host/properties/{id}/listing-writer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * AI listing writer: drafts a title, description and highlights from the listing's saved facts and your notes.
+         *     Nothing is saved; warnings flag claims the facts don't support. Limited per host per day (429 when used up).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Properties.ListingWriterRequest"];
+                    "text/json": components["schemas"]["Properties.ListingWriterRequest"];
+                    "application/*+json": components["schemas"]["Properties.ListingWriterRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Properties.ListingDraftDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/host/properties/{id}/arrival-guide": {
         parameters: {
             query?: never;
@@ -11704,6 +11773,19 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
             aiGenerated: boolean;
+        };
+        "Properties.ListingDraftDto": {
+            title: string;
+            description: string;
+            highlights: string[];
+            warnings: string[];
+            engine: string;
+            /** Format: int32 */
+            remainingToday: number;
+        };
+        "Properties.ListingWriterRequest": {
+            notes?: string | null;
+            tone?: string | null;
         };
         "Properties.PricingRequest": {
             /** Format: double */

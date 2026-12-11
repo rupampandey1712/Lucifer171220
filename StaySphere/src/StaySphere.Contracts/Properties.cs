@@ -73,3 +73,16 @@ public sealed record ArrivalGuideDto(Guid ReservationId, string PropertyTitle, s
     double? Latitude, double? Longitude, TimeOnly CheckInTime, TimeOnly CheckOutTime, string? HouseRules, bool HostHasGuide,
     DateOnly GuideAvailableFrom, DateOnly SecretsAvailableFrom, bool GuideVisible, bool SecretsVisible, string? Directions,
     string? AccessInstructions, string? Parking, string? WifiName, string? WifiPassword, string? DoorCode);
+
+/// <summary>
+/// Ask the listing writer for a title, description and highlights from the listing's saved facts. Notes: the host's
+/// own words about what makes the place special (optional, up to 1000 characters). Tone: Warm, Professional or Lively.
+/// </summary>
+public sealed record ListingWriterRequest(string? Notes, string? Tone);
+
+/// <summary>
+/// A suggestion only: nothing is saved until the host applies it. Warnings flag text to check before using it (for
+/// example an amenity the listing doesn't have). Engine is the model provider, or "Rules" for the built-in writer.
+/// </summary>
+public sealed record ListingDraftDto(string Title, string Description, IReadOnlyList<string> Highlights, IReadOnlyList<string> Warnings,
+    string Engine, int RemainingToday);

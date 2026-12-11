@@ -10,6 +10,7 @@ import { ErrorState, PageLoader, Skeleton, SafeImg } from '@/components/ui';
 import { humanize, money } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { HostCalendar } from './HostCalendar';
+import { ListingWriterPanel } from './ListingWriter';
 
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })));
 
@@ -258,7 +259,13 @@ function PhotosStep({ p }: { p: PropertyDetail }) {
 
 function DescriptionStep({ p, onChange }: { p: PropertyDetail; onChange: (c: UpdatePropertyRequest) => void }) {
   const [d, setD] = useState(p.description);
-  return (<><H title="Create your description" sub="Share what makes your place special (at least 20 characters)." /><textarea className="input" rows={10} maxLength={5000} value={d} onChange={(e) => { setD(e.target.value); onChange({ description: e.target.value }); }} aria-label="Description" /><p className="mt-1 text-right text-xs text-slate-500">{d.length}/5000</p></>);
+  const [appliedTitle, setAppliedTitle] = useState<string | null>(null);
+  const applyDraft = (c: { title?: string; description?: string }) => {
+    if (c.title !== undefined) setAppliedTitle(c.title);
+    if (c.description !== undefined) setD(c.description);
+    onChange(c);
+  };
+  return (<><H title="Create your description" sub="Share what makes your place special (at least 20 characters)." /><ListingWriterPanel propertyId={p.id} onApply={applyDraft} />{appliedTitle && <p className="mb-2 text-sm text-slate-600">Title set to <strong>{appliedTitle}</strong> (change it in Basics).</p>}<textarea className="input" rows={10} maxLength={5000} value={d} onChange={(e) => { setD(e.target.value); onChange({ description: e.target.value }); }} aria-label="Description" /><p className="mt-1 text-right text-xs text-slate-500">{d.length}/5000</p></>);
 }
 
 function RulesStep({ p, onChange }: { p: PropertyDetail; onChange: (c: UpdatePropertyRequest) => void }) {

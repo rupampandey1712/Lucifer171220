@@ -29,15 +29,19 @@ test('a host sets up digital check-in for a listing', async ({ page }) => {
 /** A guest with a stay months away sees when the guide opens, but no address or code yet. */
 test('a guest sees when check-in details unlock', async ({ page }) => {
   await login(page, 'guest@example.local');
-  const offset = 330 + Math.floor(Math.random() * 30);
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   await page.goto('/search?location=Barcelona');
   await page.locator('article a').first().click();
   const url = new URL(page.url());
-  url.searchParams.set('checkIn', day(offset));
-  url.searchParams.set('checkOut', day(offset + 2));
-  await page.goto(url.toString());
-  await expect(page.getByLabel('Price breakdown')).toBeVisible();
+  // Random dates far out; try others if an earlier run already booked them.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const offset = 200 + Math.floor(Math.random() * 150);
+    url.searchParams.set('checkIn', day(offset));
+    url.searchParams.set('checkOut', day(offset + 2));
+    await page.goto(url.toString());
+    await expect(page.getByLabel('Price breakdown')).toBeVisible();
+    if (await page.getByRole('button', { name: 'Reserve' }).isEnabled()) break;
+  }
   await page.getByRole('button', { name: 'Reserve' }).click();
   await page.getByRole('button', { name: /Confirm and pay/ }).click();
   await page.getByRole('button', { name: 'Pay now' }).click();

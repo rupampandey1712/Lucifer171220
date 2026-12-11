@@ -151,6 +151,18 @@ A cheaper price for dates you can't book isn't news. Stays shared by several wat
 expire at check-in, end if the listing stops being bookable, and are listed under **Price alerts** in the user menu
 (current price, the drop since you started, lowest seen). Up to 20 per person; hosts can't watch their own listings.
 
+## AI listing writer
+
+On the **Description** step of the listing editor, hosts choose **Write it for me**: add a few notes in their own
+words, pick a tone (Warm, Professional or Lively) and get a title, a description and highlights drafted from the
+listing's saved facts (type, rooms, amenities, house rules, check-in times). It uses the configured AI provider and
+falls back to a built-in writer when there isn't one or the model fails, so it works offline too.
+
+Nothing is saved until the host clicks **Use both**, **Use title** or **Use description**. Every draft is checked first:
+links, emails and phone numbers are removed (bookings and messages stay on StaySphere), limits are enforced, and
+warnings flag claims the facts don't support (an amenity the listing doesn't have, "pets welcome" when pets aren't
+allowed, more guests than it sleeps). The host's notes are treated as data, not instructions. Hosts get 20 drafts a day.
+
 ## Digital check-in
 
 Hosts open **Check-in guide** on a listing (Host → Listings) and write how to get there, how to get in and where to

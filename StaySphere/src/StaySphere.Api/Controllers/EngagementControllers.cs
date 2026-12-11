@@ -184,8 +184,17 @@ public sealed class SupportController(ISupportService support) : ApiControllerBa
 [Authorize(Policy = Policies.CanManageProperty)]
 public sealed class HostController(IPropertyService properties, IReservationService reservations, IPaymentService payments, IReviewService reviews,
     IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification, IPricingAdvisorService pricing,
-    Application.Catalog.IArrivalGuideService arrival) : ApiControllerBase
+    Application.Catalog.IArrivalGuideService arrival, Application.Catalog.IListingWriterService writer) : ApiControllerBase
 {
+    /// <summary>
+    /// AI listing writer: drafts a title, description and highlights from the listing's saved facts and your notes.
+    /// Nothing is saved; warnings flag claims the facts don't support. Limited per host per day (429 when used up).
+    /// </summary>
+    [HttpPost("properties/{id:guid}/listing-writer")]
+    [EnableRateLimiting(RateLimitPolicies.Ai)]
+    public async Task<ActionResult<Contracts.Properties.ListingDraftDto>> WriteListing(Guid id, Contracts.Properties.ListingWriterRequest request, CancellationToken ct) =>
+        FromResult(await writer.WriteAsync(id, request, ct));
+
     /// <summary>The listing's digital check-in guide (204 when there isn't one). Includes the decrypted codes: it's your listing.</summary>
     [HttpGet("properties/{id:guid}/arrival-guide")]
     public async Task<ActionResult<Contracts.Properties.HostArrivalGuideDto>> ArrivalGuide(Guid id, CancellationToken ct)

@@ -30,6 +30,7 @@ The **RL** column gives the rate-limit policy.
 | GET | /me/export | User | | `auth` (GDPR export) |
 | GET | /me/consents | User | | Terms, Privacy, MarketingEmails, ProductAnalytics with policy version |
 | PUT | /me/consents/{purpose} | User | | Append-only record; withdrawing Terms/Privacy → 422 |
+| POST | /host/properties/{id}/listing-writer `{notes?, tone?}` | Host (own listing) | | AI listing writer: draft title/description/highlights + warnings; saves nothing; 20/day per host (429), AI rate limit |
 | GET, PUT | /host/properties/{id}/arrival-guide | Host (own listing) | | Check-in guide (204 if none); codes encrypted at rest; null keeps a code, "" clears it; no-store |
 | GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
 | POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |
