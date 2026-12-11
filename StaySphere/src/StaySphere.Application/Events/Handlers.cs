@@ -6,6 +6,7 @@ using StaySphere.Application.Common;
 using StaySphere.Application.Engagement;
 using StaySphere.Application.Payments;
 using StaySphere.Application.Reviews;
+using StaySphere.Application.Trust;
 using StaySphere.Contracts.Events;
 
 namespace StaySphere.Application.Events;
@@ -157,8 +158,15 @@ public sealed class FraudEventHandler(IFraudService fraud) :
     IIntegrationEventHandler<PaymentFailedEvent>,
     IIntegrationEventHandler<ReservationHeldEvent>,
     IIntegrationEventHandler<ReservationCancelledEvent>,
-    IIntegrationEventHandler<UserRegisteredEvent>
+    IIntegrationEventHandler<UserRegisteredEvent>,
+    IIntegrationEventHandler<ReservationConfirmedEvent>,
+    IIntegrationEventHandler<ReservationRequestedEvent>,
+    IIntegrationEventHandler<PropertyPhotoAddedEvent>
 {
+    // A booking is scored once the guest commits (paid, or asked the host to accept) — not for abandoned holds.
+    public Task HandleAsync(ReservationConfirmedEvent e, CancellationToken ct) => fraud.EvaluateBookingAsync(e.ReservationId, ct);
+    public Task HandleAsync(ReservationRequestedEvent e, CancellationToken ct) => fraud.EvaluateBookingAsync(e.ReservationId, ct);
+    public Task HandleAsync(PropertyPhotoAddedEvent e, CancellationToken ct) => fraud.ReviewListingPhotoAsync(e.PropertyId, e.ImageId, e.HostId, ct);
     public Task HandleAsync(PaymentFailedEvent e, CancellationToken ct) => fraud.EvaluateUserAsync(e.PayerId, "payment_failed", ct);
     public Task HandleAsync(ReservationHeldEvent e, CancellationToken ct) => fraud.EvaluateUserAsync(e.GuestId, "held", ct);
     public Task HandleAsync(ReservationCancelledEvent e, CancellationToken ct) => fraud.EvaluateUserAsync(e.GuestId, "cancelled", ct);

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using StaySphere.Application.Abstractions;
 using StaySphere.Application.Common;
+using StaySphere.Application.Trust;
 using StaySphere.Contracts;
 using StaySphere.Contracts.Engagement;
 using StaySphere.Contracts.Properties;
@@ -94,6 +95,7 @@ public sealed class MessagingService(
     IFileStorageService storage,
     IImageProcessor images,
     IMalwareScanner malwareScanner,
+    IFraudService fraud,
     TimeProvider clock,
     ILogger<MessagingService> logger) : IMessagingService
 {
@@ -158,7 +160,8 @@ public sealed class MessagingService(
             db.Conversations.Add(conversation);
         }
 
-        var sent = conversation.Send(me, request.Message, clock.GetUtcNow());
+        var screen = await fraud.ScreenMessageAsync(conversation, me, request.Message, ct);
+        var sent = conversation.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety);
         if (sent.IsFailure) return sent.Error!;
         await db.SaveChangesAsync(ct);
         await PushAsync(conversation, sent.Value, ct);
@@ -180,7 +183,7 @@ public sealed class MessagingService(
         if (before is not null) q = q.Where(m => m.SentAt < before);
         var page = await q.OrderByDescending(m => m.SentAt).Take(pageSize).ToListAsync(ct);
         var items = page.OrderBy(m => m.SentAt)
-            .Select(m => ToDto(m, m.SenderId == me && m.SentAt <= otherReadAt)).ToList();
+            .Select(m => ToDto(m, m.SenderId == me && m.SentAt <= otherReadAt, me)).ToList();
         var next = page.Count == pageSize ? page[^1].SentAt.ToString("O") : null;
         return new PagedResult<MessageDto>(items, 1, pageSize, items.Count, next);
     }
@@ -192,12 +195,14 @@ public sealed class MessagingService(
         {
             var c = await db.Conversations.FirstOrDefaultAsync(x => x.Id == conversationId, ct);
             if (c is null || !c.IsParticipant(me)) return NotFound;
-            var sent = c.Send(me, body, clock.GetUtcNow());
+            // Screened inside the retry loop: a retry clears the unit of work, including any alert the screening queued.
+            var screen = await fraud.ScreenMessageAsync(c, me, body, ct);
+            var sent = c.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety);
             if (sent.IsFailure) return sent.Error!;
             c.MarkRead(me, sent.Value.Id);
             if (!await TrySaveAsync(attempt, ct)) continue;
             await PushAsync(c, sent.Value, ct);
-            return ToDto(sent.Value, false);
+            return ToDto(sent.Value, false, me);
         }
     }
 
@@ -269,7 +274,8 @@ public sealed class MessagingService(
         for (var attempt = 1; ; attempt++)
         {
             var c = await db.Conversations.FirstAsync(x => x.Id == conversationId, ct);
-            var sent = c.Send(me, caption ?? string.Empty, new MessageAttachment(key, safeName, contentType, stored.LongLength), clock.GetUtcNow());
+            var screen = await fraud.ScreenMessageAsync(c, me, caption ?? string.Empty, ct);
+            var sent = c.Send(me, screen.Text, new MessageAttachment(key, safeName, contentType, stored.LongLength), clock.GetUtcNow(), screen.Safety);
             if (sent.IsFailure)
             {
                 await storage.DeleteAsync(StorageContainers.MessageAttachments, key, ct);
@@ -280,7 +286,7 @@ public sealed class MessagingService(
             if (!await TrySaveAsync(attempt, ct)) continue;
 
             await PushAsync(c, sent.Value, ct);
-            return ToDto(sent.Value, false);
+            return ToDto(sent.Value, false, me);
         }
     }
 
@@ -306,9 +312,16 @@ public sealed class MessagingService(
         return (cleaned.Length > 80 ? cleaned[..80] : cleaned) + extension;
     }
 
-    private static MessageDto ToDto(Message m, bool isRead) => new(m.Id, m.ConversationId, m.SenderId, m.Body, m.SentAt, isRead,
+    /// <param name="viewerId">Who the DTO is for: the sender and the recipient see different safety notices.</param>
+    private static MessageDto ToDto(Message m, bool isRead, Guid viewerId) => new(m.Id, m.ConversationId, m.SenderId, m.Body, m.SentAt, isRead,
         m.Attachment is null ? null : new MessageAttachmentDto(m.Attachment.FileName, m.Attachment.ContentType, m.Attachment.SizeBytes,
-            $"/api/v1/conversations/{m.ConversationId}/messages/{m.Id}/attachment"));
+            $"/api/v1/conversations/{m.ConversationId}/messages/{m.Id}/attachment"),
+        ToSafetyDto(m.Safety, m.SenderId == viewerId));
+
+    private static MessageSafetyDto? ToSafetyDto(MessageSafety safety, bool viewerIsSender) =>
+        MessageScreening.NoticeFor(safety, viewerIsSender) is { } notice
+            ? new MessageSafetyDto(safety.HasFlag(MessageSafety.OffPlatformPayment) ? "payment" : "contact", notice)
+            : null;
 
     public async Task<Result> MarkReadAsync(Guid conversationId, CancellationToken ct)
     {
@@ -353,8 +366,9 @@ public sealed class MessagingService(
 
     private Task PushAsync(Conversation c, Message m, CancellationToken ct)
     {
-        var dto = ToDto(m, false);
-        return Task.WhenAll(SafePush(c.OtherParticipant(m.SenderId), "ReceiveMessage", dto, ct), SafePush(m.SenderId, "ReceiveMessage", dto, ct));
+        var recipient = c.OtherParticipant(m.SenderId);
+        return Task.WhenAll(SafePush(recipient, "ReceiveMessage", ToDto(m, false, recipient), ct),
+            SafePush(m.SenderId, "ReceiveMessage", ToDto(m, false, m.SenderId), ct));
     }
 
     private async Task SafePush(Guid userId, string method, object payload, CancellationToken ct)

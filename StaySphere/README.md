@@ -172,6 +172,31 @@ Hosts who also list on Airbnb, Booking.com or Vrbo open **Calendar sync** on a l
   addresses (no private, loopback, link-local/cloud-metadata or reserved ranges, IPv4 or IPv6). Responses are capped at
   2 MB and 20 seconds; conditional requests (ETag / Last-Modified) avoid refetching unchanged feeds.
 
+## Fraud & scam detection
+
+Rule-based and explainable: every rule queues an alert for a person in **Admin → Trust & safety**, and nothing is
+blocked automatically.
+
+- **Scam messages:** each guest ↔ host message is screened before it's stored. Until the two have a confirmed booking,
+  emails, phone numbers (9+ digits, so dates and prices stay readable) and outside links are replaced with
+  `[contact hidden]`. After booking, contact details flow freely for check-in. Requests to pay outside StaySphere (bank or
+  wire transfer, Western Union, gift cards, "pay me directly", "avoid the fees"; PayPal, Zelle or crypto only when the
+  message is about paying) are delivered with a warning to the recipient ("never pay by bank transfer, gift cards or
+  crypto"), a note to the sender, and an alert (one per conversation per day). The alert quotes a PII-redacted excerpt.
+  Sharing contact details before booking in 3+ messages a day is also reported.
+- **Risky first bookings:** when a guest with no previous stays confirms or requests a booking, it's scored. Signals:
+  account under a day old (+25), unverified email (+20), high value (+20 from about $1,500, +30 from $5,000), same-day or
+  next-day check-in (+15), 21+ nights (+10), a declined payment in the last day (+20), and an off-platform payment request
+  in the last 30 days (+30). A score of 50 or more is queued with the reasons in plain words.
+- **Copied listing photos:** uploads get a 64-bit perceptual hash (dHash of a block-averaged 9×8 grayscale grid). It
+  survives re-encoding, resizing and brightness changes. An outbox handler compares it with *earlier* photos on other
+  hosts' listings: a 16-bit band pre-filter in SQL, then a Hamming distance of 6 or less. Near-blank images are ignored,
+  and hosts may reuse photos across their own listings.
+- **Review queue:** open alerts are sorted riskiest first, with filters for status and rule, and a summary (open, high
+  risk, reviewed this week). Admins **Dismiss** or **Confirm** an alert with an optional note. Confirming can also
+  **suspend the user** (their sessions are revoked) or **suspend the listing** in the same step. Each review is audited
+  and shows who reviewed it and when.
+
 ## AI listing writer
 
 On the **Description** step of the listing editor, hosts choose **Write it for me**: add a few notes in their own

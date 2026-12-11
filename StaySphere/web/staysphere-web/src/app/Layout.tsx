@@ -182,7 +182,7 @@ export function AdminLayout() {
   return (
     <RequireRole role="Admin">
       <div className="container-page py-8">
-        <SideNav links={[['/admin', 'Overview'], ['/admin/users', 'Users'], ['/admin/properties', 'Listings'], ['/admin/reservations', 'Reservations'], ['/admin/payments', 'Payments'], ['/admin/reviews', 'Reviews'], ['/admin/reports', 'Reports & fraud'], ['/admin/audit', 'Audit log']]} />
+        <SideNav links={[['/admin', 'Overview'], ['/admin/users', 'Users'], ['/admin/properties', 'Listings'], ['/admin/reservations', 'Reservations'], ['/admin/payments', 'Payments'], ['/admin/reviews', 'Reviews'], ['/admin/trust', 'Trust & safety'], ['/admin/reports', 'Reports'], ['/admin/audit', 'Audit log']]} />
         <Outlet />
       </div>
     </RequireRole>

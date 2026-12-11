@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SkiaSharp;
 using StaySphere.Application.Abstractions;
+using StaySphere.Application.Trust;
 using StaySphere.Domain.Common;
 
 namespace StaySphere.Infrastructure.Storage;
@@ -179,13 +180,34 @@ public sealed class SkiaImageProcessor(ILogger<SkiaImageProcessor> logger) : IIm
             if (bitmap is null) return Error.Validation("image.invalid", "The file is not a valid image.");
             var (full, w, h) = Encode(bitmap, MaxEdge, 85);
             var (thumb, _, _) = Encode(bitmap, ThumbEdge, 78);
-            return new ProcessedImage(full, thumb, "image/jpeg", ".jpg", w, h);
+            return new ProcessedImage(full, thumb, "image/jpeg", ".jpg", w, h, Fingerprint(bitmap));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Image decode failed");
             return Error.Validation("image.invalid", "The file is not a valid image.");
         }
+    }
+
+    /// <summary>
+    /// Perceptual fingerprint (<see cref="PhotoFingerprint"/>): the image is shrunk to 144×128, then each 16×16 block is
+    /// averaged into the 9×8 brightness grid. Averaging (rather than sampling 72 pixels) keeps the hash stable across
+    /// re-encoding and resizing.
+    /// </summary>
+    public static long Fingerprint(SKBitmap source)
+    {
+        const int block = 16;
+        using var small = source.Resize(new SKImageInfo(PhotoFingerprint.Width * block, PhotoFingerprint.Height * block, SKColorType.Rgba8888, SKAlphaType.Unpremul),
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        var grid = new double[PhotoFingerprint.Width * PhotoFingerprint.Height];
+        for (var y = 0; y < small.Height; y++)
+            for (var x = 0; x < small.Width; x++)
+            {
+                var c = small.GetPixel(x, y);
+                grid[y / block * PhotoFingerprint.Width + x / block] += 0.299 * c.Red + 0.587 * c.Green + 0.114 * c.Blue;
+            }
+
+        return PhotoFingerprint.Compute(grid);
     }
 
     private static (byte[] Data, int Width, int Height) Encode(SKBitmap source, int maxEdge, int quality)

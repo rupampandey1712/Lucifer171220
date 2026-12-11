@@ -13,6 +13,7 @@ using StaySphere.Application.Payments;
 using StaySphere.Application.Reviews;
 using StaySphere.Application.Search;
 using StaySphere.Application.Support;
+using StaySphere.Application.Trust;
 using StaySphere.Contracts.Events;
 
 namespace StaySphere.Application;

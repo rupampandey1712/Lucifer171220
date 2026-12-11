@@ -329,13 +329,13 @@ public sealed class AssistantToolbox(
         }, Json.Options);
     }
 
-    [Description("The most recent unacknowledged fraud/risk alerts.")]
+    [Description("The open fraud/scam alerts in the trust review queue, riskiest first.")]
     public async Task<string> GetFraudAlerts(CancellationToken ct = default)
     {
         State.ToolsUsed.Add(nameof(GetFraudAlerts));
         if (!currentUser.IsInRole(Roles.Admin)) return Error("Only administrators can use this.");
-        var page = await admin.FraudAlertsAsync(1, 10, ct);
-        return JsonSerializer.Serialize(page.Items.Where(a => !a.Acknowledged).Select(a => new { a.RuleCode, a.Score, a.Decision, a.Details, a.CreatedAt }), Json.Options);
+        var page = await admin.FraudAlertsAsync("open", null, 1, 10, ct);
+        return JsonSerializer.Serialize(page.Items.Select(a => new { a.RuleCode, a.SubjectType, a.Score, a.Details, a.CreatedAt }), Json.Options);
     }
 
     private bool IsHost => currentUser.IsInRole(Roles.Host) || currentUser.IsInRole(Roles.Admin);

@@ -148,7 +148,7 @@ The **RL** column gives the rate-limit policy.
 | GET | /conversations | User |
 | POST | /conversations `{propertyId, reservationId?, message}` | User |
 | GET | /conversations/{id}/messages?before | Participant |
-| POST | /conversations/{id}/messages | Participant, RL `messaging` |
+| POST | /conversations/{id}/messages | Participant, RL `messaging` — screened: contact details masked until a confirmed booking; off-platform payment requests flagged. `MessageDto.safety {kind: payment\|contact, notice}` is worded for the viewer |
 | POST | /conversations/{id}/attachments (multipart: file, caption?) — image (re-encoded) or PDF (no active content), ≤5 MB | Participant, RL `upload` |
 | GET | /conversations/{id}/messages/{messageId}/attachment — private file, `no-store`, sandbox CSP | Participant |
 | POST | /conversations/{id}/read | Participant |
@@ -175,7 +175,11 @@ query string, and that query string is excluded from request logging.
 | GET/PATCH | /admin/properties, /{id}/suspend | `CanModerateProperty` |
 | GET | /admin/reservations, /admin/payments | `CanViewAdminDashboard` |
 | GET/PATCH | /admin/reviews (moderation queue) | `CanModerateReview` |
-| GET/PATCH | /admin/reports, /admin/fraud-alerts | `CanManageUsers` |
+| GET/PATCH | /admin/reports | `CanManageUsers` |
+| GET | /admin/fraud-alerts?status=open\|resolved\|all&rule&page&pageSize | Admin — trust review queue (open: riskiest first) |
+| GET | /admin/fraud-alerts/summary | Admin — open, high-risk (score ≥ 70), reviewed in 7 days, open by rule |
+| POST | /admin/fraud-alerts/{id}/resolve `{outcome: Confirmed\|Dismissed, note?, action?: none\|suspend_user\|suspend_listing}` | Admin — 422 action without Confirmed / wrong subject, 409 already reviewed |
+| POST | /admin/fraud-alerts/{id}/acknowledge | Admin — legacy alias for resolve as Confirmed |
 | GET | /admin/audit?actor&entity&from&to | `CanViewAudit` |
 | CRUD | /admin/promotions, /admin/coupons | `CanManagePromotions` |
 | GET/PUT | /admin/feature-flags (read-only view in prod) | Admin |

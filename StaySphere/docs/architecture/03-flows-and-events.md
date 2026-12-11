@@ -225,7 +225,8 @@ property. Commands that need a single consumer (image processing, emails) use de
 | ImageUploaded → queue `image-processing` | Catalog | | | | | | ImageWorker produces ImageProcessed |
 | PricingChanged / AvailabilityChanged | Pricing | | | ✅ | | | cache invalidation |
 | ReservationHeld | Booking | | ✅ funnel | | | ✅ velocity | |
-| ReservationConfirmed | Booking | ✅ guest + host | ✅ | ✅ (occupancy) | ✅ | | conversation auto-created |
+| ReservationConfirmed / ReservationRequested | Booking | ✅ guest + host | ✅ | ✅ (occupancy) | ✅ | ✅ risky first booking | conversation auto-created |
+| PropertyPhotoAdded | Catalog | | | | | ✅ copied-photo check | |
 | ReservationCancelled | Booking | ✅ | ✅ | ✅ | ✅ | ✅ rapid-cancel | Payments → refund |
 | ReservationExpired | Booking | ✅ "hold expired" | ✅ | | | | |
 | ReservationCompleted | Booking | ✅ review reminder | ✅ | | ✅ payout eligible | | Reviews enabled |
@@ -233,7 +234,7 @@ property. Commands that need a single consumer (image processing, emails) use de
 | PaymentFailed | Payments | ✅ | ✅ | | | ✅ repeated failures | Booking fails |
 | RefundCompleted | Payments | ✅ | ✅ | | ✅ | | Booking → Refunded |
 | ReviewCreated | Reviews | ✅ host | ✅ | ✅ rating | | ✅ spam heuristics | |
-| MessageSent | Engagement | ✅ email if offline >5 min | | | | | |
+| MessageSent | Engagement | ✅ email if offline >5 min | | | | (screened synchronously before saving: masking + off-platform payment) | |
 | FraudAlertRaised | Trust | ✅ admins | ✅ | | | | |
 | UserSuspended | Identity | ✅ | ✅ | ✅ hide listings | | | sessions revoked |
 

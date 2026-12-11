@@ -54,16 +54,21 @@ public sealed class Conversation : AggregateRoot
 
     public Guid OtherParticipant(Guid userId) => userId == GuestId ? HostId : GuestId;
 
-    public Result<Message> Send(Guid senderId, string body, DateTimeOffset now) => Send(senderId, body, null, now);
+    public Result<Message> Send(Guid senderId, string body, DateTimeOffset now, MessageSafety safety = MessageSafety.None) =>
+        Send(senderId, body, null, now, safety);
 
-    /// <summary>Sends a message; with an attachment the text is optional (a caption).</summary>
-    public Result<Message> Send(Guid senderId, string body, MessageAttachment? attachment, DateTimeOffset now)
+    /// <summary>
+    /// Sends a message; with an attachment the text is optional (a caption). <paramref name="safety"/> records what the
+    /// trust checks did to it (contact details masked, off-platform payment warning) so both sides see the right notice.
+    /// </summary>
+    public Result<Message> Send(Guid senderId, string body, MessageAttachment? attachment, DateTimeOffset now,
+        MessageSafety safety = MessageSafety.None)
     {
         if (!IsParticipant(senderId)) return Error.Forbidden("conversation.not_participant", "You are not part of this conversation.");
         var text = body.Trim();
         if (text.Length > 4000 || (text.Length == 0 && attachment is null))
             return Error.Validation("message.length", "Messages must be between 1 and 4000 characters.");
-        var message = new Message(Id, senderId, text, now, attachment);
+        var message = new Message(Id, senderId, text, now, attachment) { Safety = safety };
         _messages.Add(message);
         LastMessageAt = now;
         Raise(new MessageSentDomainEvent(Id, message.Id, senderId, OtherParticipant(senderId)));
@@ -97,6 +102,18 @@ public sealed class Message : Entity
     public string Body { get; private set; } = default!;
     public DateTimeOffset SentAt { get; private set; }
     public MessageAttachment? Attachment { get; private set; }
+    public MessageSafety Safety { get; internal init; }
+}
+
+/// <summary>What the trust checks did to a message.</summary>
+[Flags]
+public enum MessageSafety
+{
+    None = 0,
+    /// <summary>Emails, phone numbers or links were hidden because there's no confirmed booking between the two yet.</summary>
+    ContactMasked = 1,
+    /// <summary>The message asks to pay outside StaySphere (bank transfer, gift cards, crypto, …).</summary>
+    OffPlatformPayment = 2,
 }
 
 /// <summary>A file attached to a message. Stored privately; only conversation participants can download it.</summary>

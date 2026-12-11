@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
-import { ArrowLeft, Check, CheckCheck, FileText, Flag, MessageSquare, Paperclip, Send } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, EyeOff, FileText, Flag, MessageSquare, Paperclip, Send, ShieldAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '@/api/client';
@@ -135,7 +135,7 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
         {messages.data?.items.map((m) => {
           const mine = m.senderId === me;
           return (
-            <div key={m.id} className={clsx('flex', mine ? 'justify-end' : 'justify-start')}>
+            <div key={m.id} className={clsx('flex flex-col', mine ? 'items-end' : 'items-start')}>
               <div className={clsx('max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm', mine ? 'rounded-br-md bg-brand-700 text-white' : 'rounded-bl-md bg-white')}>
                 {m.attachment && <Attachment attachment={m.attachment} mine={mine} />}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
@@ -143,6 +143,7 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
                   {relativeTime(m.sentAt)} {mine && (m.isRead ? <CheckCheck className="h-3 w-3" aria-label="Read" /> : <Check className="h-3 w-3" aria-label="Sent" />)}
                 </p>
               </div>
+              {m.safety && <SafetyNotice safety={m.safety} mine={mine} />}
             </div>
           );
         })}
@@ -163,6 +164,21 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
 }
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+type SafetyDto = NonNullable<MessageDto['safety']>;
+
+/** Trust notice under a message: a warning to the recipient of an off-platform payment request, otherwise a quiet note. */
+function SafetyNotice({ safety, mine }: { safety: SafetyDto; mine: boolean }) {
+  const warning = safety.kind === 'payment' && !mine;
+  const Icon = safety.kind === 'payment' ? ShieldAlert : EyeOff;
+  return (
+    <p role={warning ? 'alert' : 'note'} className={clsx('mt-1 flex max-w-[75%] items-start gap-1.5 text-xs',
+      warning ? 'rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900' : 'text-slate-500')}>
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span>{safety.notice}</span>
+    </p>
+  );
+}
 
 type AttachmentDto = NonNullable<MessageDto['attachment']>;
 

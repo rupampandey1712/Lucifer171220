@@ -27,7 +27,10 @@ public interface IAdminService
     Task<PagedResult<PaymentDto>> PaymentsAsync(string? status, int page, int pageSize, CancellationToken ct);
     Task<PagedResult<ReportDto>> ReportsAsync(string? status, int page, int pageSize, CancellationToken ct);
     Task<Result> ResolveReportAsync(Guid reportId, bool actioned, CancellationToken ct);
-    Task<PagedResult<FraudAlertDto>> FraudAlertsAsync(int page, int pageSize, CancellationToken ct);
+    /// <param name="status">"open" (default), "resolved" or "all".</param>
+    Task<PagedResult<FraudAlertDto>> FraudAlertsAsync(string? status, string? rule, int page, int pageSize, CancellationToken ct);
+    Task<FraudQueueSummaryDto> FraudSummaryAsync(CancellationToken ct);
+    Task<Result<FraudAlertDto>> ResolveFraudAlertAsync(Guid id, ResolveFraudAlertRequest request, CancellationToken ct);
     Task<Result> AcknowledgeFraudAlertAsync(Guid id, CancellationToken ct);
     Task<PagedResult<AuditLogDto>> AuditAsync(string? action, Guid? actorId, int page, int pageSize, CancellationToken ct);
     Task<IReadOnlyList<CouponDto>> CouponsAsync(CancellationToken ct);
@@ -35,7 +38,8 @@ public interface IAdminService
     Task<Result> DeactivateCouponAsync(Guid id, CancellationToken ct);
 }
 
-public sealed class AdminService(IAppDbContext db, IAuditLogger audit, ICacheService cache, ICurrencyService currency, TimeProvider clock) : IAdminService
+public sealed class AdminService(IAppDbContext db, ICurrentUser currentUser, IAuditLogger audit, ICacheService cache, ICurrencyService currency,
+    TimeProvider clock) : IAdminService
 {
     public async Task<AdminDashboardDto> DashboardAsync(CancellationToken ct)
     {
@@ -208,25 +212,97 @@ public sealed class AdminService(IAppDbContext db, IAuditLogger audit, ICacheSer
         return Result.Success();
     }
 
-    public async Task<PagedResult<FraudAlertDto>> FraudAlertsAsync(int page, int pageSize, CancellationToken ct)
+    /// <summary>Alerts at or above this score are "high risk" in the trust queue.</summary>
+    public const int HighRiskScore = 70;
+
+    public static class FraudActions
+    {
+        public const string None = "none";
+        public const string SuspendUser = "suspend_user";
+        public const string SuspendListing = "suspend_listing";
+    }
+
+    public async Task<PagedResult<FraudAlertDto>> FraudAlertsAsync(string? status, string? rule, int page, int pageSize, CancellationToken ct)
     {
         (page, pageSize) = Paging.Normalize(page, pageSize, 100);
         var q = db.FraudChecks.AsNoTracking();
+        q = (status ?? "open").ToLowerInvariant() switch
+        {
+            "resolved" => q.Where(f => f.Acknowledged),
+            "all" => q,
+            _ => q.Where(f => !f.Acknowledged),
+        };
+        if (!string.IsNullOrWhiteSpace(rule)) q = q.Where(f => f.RuleCode == rule);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(f => f.Acknowledged).ThenByDescending(f => f.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(f => new FraudAlertDto(f.Id, f.SubjectType, f.SubjectId, f.UserId, f.RuleCode, f.Score, f.Decision.ToString(), f.Details,
-                f.Acknowledged, f.CreatedAt)).ToListAsync(ct);
+        // Open alerts: riskiest first. Resolved: most recently reviewed first.
+        var ordered = status?.ToLowerInvariant() == "resolved"
+            ? q.OrderByDescending(f => f.ResolvedAt)
+            : q.OrderBy(f => f.Acknowledged).ThenByDescending(f => f.Score).ThenByDescending(f => f.CreatedAt);
+        var items = await ProjectAlerts(ordered.Skip((page - 1) * pageSize).Take(pageSize)).ToListAsync(ct);
         return new PagedResult<FraudAlertDto>(items, page, pageSize, total);
+    }
+
+    private IQueryable<FraudAlertDto> ProjectAlerts(IQueryable<FraudCheck> q) =>
+        q.Select(f => new FraudAlertDto(f.Id, f.SubjectType, f.SubjectId, f.UserId, f.RuleCode, f.Score, f.Decision.ToString(), f.Details,
+            f.Acknowledged, f.CreatedAt, f.Outcome.ToString(),
+            db.Users.Where(u => u.Id == f.UserId).Select(u => u.DisplayName).FirstOrDefault(),
+            db.Users.Where(u => u.Id == f.UserId).Select(u => u.Email).FirstOrDefault(),
+            db.Users.Where(u => u.Id == f.UserId).Select(u => u.Status.ToString()).FirstOrDefault(),
+            db.Users.Where(u => u.Id == f.ResolvedById).Select(u => u.DisplayName).FirstOrDefault(),
+            f.ResolvedAt, f.ResolutionNote));
+
+    public async Task<FraudQueueSummaryDto> FraudSummaryAsync(CancellationToken ct)
+    {
+        var weekAgo = clock.GetUtcNow().AddDays(-7);
+        var open = db.FraudChecks.AsNoTracking().Where(f => !f.Acknowledged);
+        var byRule = await open.GroupBy(f => f.RuleCode).Select(g => new FraudRuleCountDto(g.Key, g.Count())).ToListAsync(ct);
+        return new FraudQueueSummaryDto(byRule.Sum(r => r.Count), await open.CountAsync(f => f.Score >= HighRiskScore, ct),
+            await db.FraudChecks.CountAsync(f => f.Acknowledged && f.ResolvedAt >= weekAgo, ct),
+            byRule.OrderByDescending(r => r.Count).ThenBy(r => r.RuleCode).ToList());
+    }
+
+    public async Task<Result<FraudAlertDto>> ResolveFraudAlertAsync(Guid id, ResolveFraudAlertRequest request, CancellationToken ct)
+    {
+        if (!Enum.TryParse<FraudOutcome>(request.Outcome, true, out var outcome) || outcome == FraudOutcome.Pending || !Enum.IsDefined(outcome))
+            return Error.Validation("fraud.outcome", "Choose confirmed or dismissed.");
+        var action = string.IsNullOrWhiteSpace(request.Action) ? FraudActions.None : request.Action.Trim().ToLowerInvariant();
+        if (action is not (FraudActions.None or FraudActions.SuspendUser or FraudActions.SuspendListing))
+            return Error.Validation("fraud.action", "Unknown action.");
+        if (action != FraudActions.None && outcome != FraudOutcome.Confirmed)
+            return Error.Validation("fraud.action", "Only a confirmed alert can suspend an account or listing.");
+
+        var alert = await db.FraudChecks.FirstOrDefaultAsync(f => f.Id == id, ct);
+        if (alert is null) return Error.NotFound("fraud.not_found", "Alert not found.");
+        if (alert.Outcome != FraudOutcome.Pending) return Error.Conflict("fraud.resolved", "This alert has already been reviewed.");
+        if (action == FraudActions.SuspendUser && alert.UserId is null)
+            return Error.Validation("fraud.action", "This alert isn't about a user account.");
+        if (action == FraudActions.SuspendListing && alert.SubjectType != "Property")
+            return Error.Validation("fraud.action", "This alert isn't about a listing.");
+
+        var resolved = alert.Resolve(outcome, currentUser.RequireUserId(), request.Note, clock.GetUtcNow());
+        if (resolved.IsFailure) return resolved.Error!;
+
+        // Take the action first: if it can't be done (e.g. the user is an administrator) the alert stays open.
+        if (action == FraudActions.SuspendUser)
+        {
+            var suspended = await SetUserSuspendedAsync(alert.UserId!.Value, true, ct);
+            if (suspended.IsFailure) return suspended.Error!;
+        }
+        else if (action == FraudActions.SuspendListing)
+        {
+            var suspended = await SuspendPropertyAsync(alert.SubjectId, ct);
+            if (suspended.IsFailure) return suspended.Error!;
+        }
+
+        audit.Record("admin.fraud_resolved", nameof(FraudCheck), id.ToString(), new { outcome = outcome.ToString(), action, alert.RuleCode });
+        await db.SaveChangesAsync(ct);
+        return await ProjectAlerts(db.FraudChecks.AsNoTracking().Where(f => f.Id == id)).FirstAsync(ct);
     }
 
     public async Task<Result> AcknowledgeFraudAlertAsync(Guid id, CancellationToken ct)
     {
-        var alert = await db.FraudChecks.FirstOrDefaultAsync(f => f.Id == id, ct);
-        if (alert is null) return Error.NotFound("fraud.not_found", "Alert not found.");
-        alert.Acknowledge();
-        audit.Record("admin.fraud_acknowledged", nameof(FraudCheck), id.ToString());
-        await db.SaveChangesAsync(ct);
-        return Result.Success();
+        var resolved = await ResolveFraudAlertAsync(id, new ResolveFraudAlertRequest(nameof(FraudOutcome.Confirmed), null, null), ct);
+        return resolved.IsFailure ? resolved.Error! : Result.Success();
     }
 
     public async Task<PagedResult<AuditLogDto>> AuditAsync(string? action, Guid? actorId, int page, int pageSize, CancellationToken ct)
@@ -324,56 +400,4 @@ public sealed class HostDashboardService(IAppDbContext db, ICurrentUser currentU
 
     private static int Overlap(DateOnly start, DateOnly end, DateOnly from, DateOnly to) =>
         Math.Max(0, Math.Min(end.DayNumber, to.DayNumber) - Math.Max(start.DayNumber, from.DayNumber));
-}
-
-/// <summary>Basic, extensible risk rules. A foundation for a fraud system — not a production fraud engine.</summary>
-public interface IFraudService
-{
-    Task EvaluateUserAsync(Guid userId, string trigger, CancellationToken ct);
-}
-
-public sealed class FraudService(IAppDbContext db, TimeProvider clock) : IFraudService
-{
-    public async Task EvaluateUserAsync(Guid userId, string trigger, CancellationToken ct)
-    {
-        var now = clock.GetUtcNow();
-        var hourAgo = now.AddHours(-1);
-
-        var failedPayments = await db.Payments.CountAsync(p => p.PayerId == userId && p.Status == PaymentStatus.Failed && p.CreatedAt >= hourAgo, ct);
-        if (failedPayments >= 3)
-            await RaiseOnceAsync("User", userId, userId, "REPEATED_PAYMENT_FAILURES", 70, RiskDecision.Review,
-                $"{failedPayments} failed payments in the last hour.", ct);
-
-        var holds = await db.Reservations.CountAsync(r => r.GuestId == userId && r.CreatedAt >= hourAgo, ct);
-        if (holds >= 6)
-            await RaiseOnceAsync("User", userId, userId, "BOOKING_VELOCITY", 60, RiskDecision.Review,
-                $"{holds} reservation attempts in the last hour.", ct);
-
-        var monthAgo = now.AddDays(-30);
-        var cancellations = await db.Reservations.CountAsync(r => r.GuestId == userId && r.CancelledAt >= monthAgo, ct);
-        if (cancellations >= 3)
-            await RaiseOnceAsync("User", userId, userId, "RAPID_CANCELLATIONS", 50, RiskDecision.Review,
-                $"{cancellations} cancellations in the last 30 days.", ct);
-
-        if (trigger == "registered")
-        {
-            var ip = await db.AuditLogs.Where(a => a.Action == "user.registered" && a.ActorId == userId).Select(a => a.IpAddress).FirstOrDefaultAsync(ct);
-            if (ip is not null)
-            {
-                var dayAgo = now.AddDays(-1);
-                var sameIp = await db.AuditLogs.CountAsync(a => a.Action == "user.registered" && a.IpAddress == ip && a.At >= dayAgo, ct);
-                if (sameIp >= 5)
-                    await RaiseOnceAsync("User", userId, userId, "MULTIPLE_ACCOUNTS_SAME_IP", 40, RiskDecision.Review,
-                        $"{sameIp} accounts registered from the same IP in 24h.", ct);
-            }
-        }
-    }
-
-    private async Task RaiseOnceAsync(string subjectType, Guid subjectId, Guid? userId, string rule, int score, RiskDecision decision, string details, CancellationToken ct)
-    {
-        var dayAgo = clock.GetUtcNow().AddDays(-1);
-        if (await db.FraudChecks.AnyAsync(f => f.SubjectId == subjectId && f.RuleCode == rule && f.CreatedAt >= dayAgo, ct)) return;
-        db.FraudChecks.Add(FraudCheck.Raise(subjectType, subjectId, userId, rule, score, decision, details, clock.GetUtcNow()));
-        await db.SaveChangesAsync(ct);
-    }
 }

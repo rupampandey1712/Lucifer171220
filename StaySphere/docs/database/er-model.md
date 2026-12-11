@@ -75,7 +75,7 @@ erDiagram
 |---|---|---|
 | Properties | Id, HostId, Title, Description, PropertyType, RoomType, MaxGuests, Bedrooms, Beds, Bathrooms (decimal(3,1)), BasePrice, CleaningFee, Currency, AddressId, Location (`geography` point) + Latitude/Longitude, InstantBook, Status (Draft/Published/Unlisted/Suspended), CancellationPolicy, RatingAvg, ReviewCount | CK(MaxGuests BETWEEN 1 AND 50), CK(BasePrice > 0); IX(Status, CityId) INCLUDE(...); spatial index on Location |
 | Addresses | Id, Line1, Line2, City, Region, PostalCode, CountryCode | IX(CountryCode, City) |
-| PropertyImages | Id, PropertyId, BlobKey, ThumbBlobKey, Width, Height, SortOrder, Status (Pending/Ready/Rejected) | UQ(PropertyId, SortOrder) |
+| PropertyImages | Id, PropertyId, BlobKey, ThumbBlobKey, Width, Height, SortOrder, Status (Pending/Ready/Rejected), Fingerprint (64-bit dHash), AddedAt | UQ(PropertyId, SortOrder) |
 | Amenities / PropertyAmenities | Code (wifi, pool, parking…), Category | PK(PropertyId, AmenityId) |
 
 ### pricing
@@ -124,11 +124,11 @@ transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 | Reviews | **UQ(ReservationId)** (one review per stay); six sub-ratings CK(BETWEEN 1 AND 5); Status (Published/Hidden/PendingModeration) |
 | ReviewResponses | UQ(ReviewId) |
 | Favorites | PK(UserId, PropertyId) |
-| Conversations / Participants / Messages | Messages IX(ConversationId, SentAt DESC); Participants.LastReadMessageId for read receipts |
+| Conversations / Participants / Messages | Messages IX(ConversationId, SentAt DESC); Participants.LastReadMessageId for read receipts; Messages.Safety flags (1 contact masked, 2 off-platform payment) with a filtered IX(SenderId, SentAt) WHERE Safety <> 0 |
 | Notifications | IX(UserId, IsRead, CreatedAt DESC) |
 | SupportTickets | Status (Open/InProgress/WaitingForUser/Resolved/Closed), Priority, Category, AssigneeId |
 | Reports | TargetType, TargetId, Reason, Status |
-| FraudChecks / RiskSignals | RuleCode, Score, Subject (User/Reservation/Payment), Decision (Allow/Review/Block) |
+| FraudChecks / RiskSignals | RuleCode, Score, Subject (User/Reservation/Conversation/Property), Decision, Outcome (Pending/Confirmed/Dismissed), ResolvedById, ResolvedAt, ResolutionNote. IX(Acknowledged, Score, CreatedAt) for the review queue; IX(UserId, RuleCode, CreatedAt) |
 | AuditLogs | ActorId, Action, EntityType, EntityId, Changes (JSON, PII-scrubbed), Ip, CorrelationId, At. Insert-only. |
 | OutboxMessages | Id, Type, Payload (JSON), OccurredAt, ProcessedAt, Attempts, LastError, LockedUntil. IX filtered `WHERE ProcessedAt IS NULL`. |
 | InboxMessages | PK(MessageId, Consumer), used for idempotent consumers |

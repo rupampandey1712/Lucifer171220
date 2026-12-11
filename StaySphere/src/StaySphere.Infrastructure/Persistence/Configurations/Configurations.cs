@@ -513,6 +513,7 @@ internal sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
     {
         b.ToTable("Messages", "engagement");
         b.Property(x => x.Body).HasMaxLength(4000);
+        b.HasIndex(x => new { x.SenderId, x.SentAt }).HasFilter("[Safety] <> 0"); // trust rules count flagged messages per sender
         b.OwnsOne(x => x.Attachment, a =>
         {
             a.Property(p => p.StorageKey).HasColumnName("AttachmentKey").HasMaxLength(200);
@@ -586,7 +587,11 @@ internal sealed class FraudCheckConfiguration : IEntityTypeConfiguration<FraudCh
         b.Property(x => x.RuleCode).HasMaxLength(60);
         b.Property(x => x.Details).HasMaxLength(500);
         b.Property(x => x.Decision).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ResolutionNote).HasMaxLength(FraudCheck.MaxNoteLength);
         b.HasIndex(x => new { x.SubjectId, x.RuleCode, x.CreatedAt });
+        b.HasIndex(x => new { x.Acknowledged, x.Score, x.CreatedAt }); // the review queue
+        b.HasIndex(x => new { x.UserId, x.RuleCode, x.CreatedAt });
     }
 }
 

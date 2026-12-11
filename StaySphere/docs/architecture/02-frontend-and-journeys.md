@@ -100,9 +100,10 @@ Guest opens ticket linked to reservation → agent picks from queue → views re
 payments (read-only) → messages guest → escalates refund to admin → resolves.
 
 ### J6 — Admin moderation
-Fraud alert (for example, five failed payments in ten minutes) appears on the dashboard → admin
-reviews risk signals → suspends user (audited) → user's active sessions are revoked by refresh
-token family.
+A trust rule flags something: a guest asks a host to pay by bank transfer, a risky first booking, a listing photo copied
+from another host, or repeated failed payments. The alert appears in **Admin → Trust & safety**, riskiest first, with
+the reasons in plain words. The admin dismisses it or confirms it, optionally with a note, and can suspend the user or
+listing in the same step. The review is audited, and a suspended user's sessions are revoked.
 
 ### J7 — AI-assisted booking
 "Find a family-friendly place in Goa for 4 under ₹8,000/night, 12–16 Dec" → assistant calls

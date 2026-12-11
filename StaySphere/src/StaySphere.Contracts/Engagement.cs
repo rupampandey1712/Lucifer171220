@@ -7,7 +7,12 @@ public sealed record ConversationDto(Guid Id, Guid PropertyId, string PropertyTi
     Guid OtherUserId, string OtherUserName, string? OtherUserAvatarUrl, string? LastMessage, DateTimeOffset LastMessageAt, int UnreadCount);
 
 public sealed record MessageDto(Guid Id, Guid ConversationId, Guid SenderId, string Body, DateTimeOffset SentAt, bool IsRead,
-    MessageAttachmentDto? Attachment = null);
+    MessageAttachmentDto? Attachment = null, MessageSafetyDto? Safety = null);
+
+/// <summary>A trust notice shown with a message.</summary>
+/// <param name="Kind">"payment" (asks to pay outside StaySphere — a warning) or "contact" (contact details were hidden).</param>
+/// <param name="Notice">Text for the viewer: the sender and the recipient see different wording.</param>
+public sealed record MessageSafetyDto(string Kind, string Notice);
 
 /// <param name="Url">Authenticated download URL (participants only).</param>
 public sealed record MessageAttachmentDto(string FileName, string ContentType, long SizeBytes, string Url);

@@ -805,12 +805,18 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AddedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<bool>("AiGenerated")
                         .HasColumnType("bit");
 
                     b.Property<string>("BlobKey")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("Fingerprint")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("Height")
                         .HasColumnType("int");
@@ -1027,6 +1033,9 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Safety")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1036,6 +1045,9 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ConversationId", "SentAt");
+
+                    b.HasIndex("SenderId", "SentAt")
+                        .HasFilter("[Safety] <> 0");
 
                     b.ToTable("Messages", "engagement");
                 });
@@ -2684,6 +2696,21 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ResolvedById")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("RuleCode")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -2705,7 +2732,11 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Acknowledged", "Score", "CreatedAt");
+
                     b.HasIndex("SubjectId", "RuleCode", "CreatedAt");
+
+                    b.HasIndex("UserId", "RuleCode", "CreatedAt");
 
                     b.ToTable("FraudChecks", "trust");
                 });

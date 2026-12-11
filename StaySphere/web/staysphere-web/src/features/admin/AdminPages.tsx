@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { api, toQuery } from '@/api/client';
-import type { AdminDashboard, AdminProperty, AdminUser, AuditLog, FraudAlert, Paged, PaymentDto, PayoutDto, ReportDto, ReservationDto, ReviewDto } from '@/api/types';
+import type { AdminDashboard, AdminProperty, AdminUser, AuditLog, Paged, PaymentDto, PayoutDto, ReportDto, ReservationDto, ReviewDto } from '@/api/types';
 import { Badge, DataTable, ErrorState, PageHeader, Pagination, Skeleton, StatCard, StatusBadge } from '@/components/ui';
 import { dateTime, money, prettyDate, stayLabel } from '@/lib/format';
 import { toast } from '@/lib/toast';
@@ -34,7 +34,7 @@ export function AdminDashboardPage() {
         <StatCard label="Platform revenue" value={money(d.revenue, d.currency, true)} hint="Converted to USD at reference rates" icon={<Coins className="h-4 w-4" />} />
         <StatCard label="Open reports" value={d.openReports} icon={<Flag className="h-4 w-4" />} />
         <StatCard label="Open tickets" value={d.openTickets} icon={<LifeBuoy className="h-4 w-4" />} />
-        <StatCard label="Fraud alerts" value={d.fraudAlerts} icon={<AlertTriangle className="h-4 w-4" />} />
+        <Link to="/admin/trust" className="block rounded-2xl focus-visible:outline-2"><StatCard label="Open trust alerts" value={d.fraudAlerts} icon={<AlertTriangle className="h-4 w-4" />} /></Link>
         <StatCard label="Refunds" value={money(d.refunds, d.currency, true)} icon={<RotateCcw className="h-4 w-4" />} />
       </div>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -202,19 +202,10 @@ export function AdminReviewsPage() {
 export function AdminReportsPage() {
   const qc = useQueryClient();
   const reports = usePaged<ReportDto>('reports', '/admin/reports', { pageSize: 50 });
-  const alerts = usePaged<FraudAlert>('fraud', '/admin/fraud-alerts', { pageSize: 50 });
   const resolve = useMutation({ mutationFn: ({ id, actioned }: { id: string; actioned: boolean }) => api(`/admin/reports/${id}/resolve?actioned=${actioned}`, { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'reports'] }) });
-  const ack = useMutation({ mutationFn: (id: string) => api(`/admin/fraud-alerts/${id}/acknowledge`, { method: 'POST' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'fraud'] }) });
   return (
     <>
-      <PageHeader title="Reports & fraud alerts" subtitle="Rule-based risk signals (foundation only — not a production fraud system)." />
-      <h2 className="mb-3 font-semibold">Fraud alerts</h2>
-      {alerts.data && <DataTable rows={alerts.data.items} rowKey={(a) => a.id} empty="No alerts." columns={[
-        { header: 'Rule', cell: (a) => <code className="text-xs">{a.ruleCode}</code> }, { header: 'Details', cell: (a) => a.details }, { header: 'Score', cell: (a) => a.score },
-        { header: 'Decision', cell: (a) => <StatusBadge status={a.decision} /> }, { header: 'When', cell: (a) => dateTime(a.createdAt) },
-        { header: '', cell: (a) => a.acknowledged ? <Badge tone="green">Acknowledged</Badge> : <button className="btn-secondary !py-1 text-xs" onClick={() => ack.mutate(a.id)}>Acknowledge</button> },
-      ]} />}
-      <h2 className="mt-10 mb-3 font-semibold">User reports</h2>
+      <PageHeader title="User reports" subtitle="Listings, reviews and conversations reported by members." actions={<Link className="btn-secondary" to="/admin/trust">Trust &amp; safety queue</Link>} />
       {reports.data && <DataTable rows={reports.data.items} rowKey={(r) => r.id} empty="No reports." columns={[
         { header: 'Target', cell: (r) => `${r.targetType}` }, { header: 'Reason', cell: (r) => r.reason }, { header: 'Reporter', cell: (r) => r.reporterName },
         { header: 'Status', cell: (r) => <StatusBadge status={r.status} /> }, { header: 'When', cell: (r) => dateTime(r.createdAt) },

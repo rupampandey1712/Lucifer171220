@@ -119,9 +119,21 @@ public enum RiskDecision
     Block,
 }
 
-/// <summary>Output of a fraud/risk rule evaluation. Foundation only — not a production fraud system.</summary>
+public enum FraudOutcome
+{
+    Pending,
+    Confirmed,
+    Dismissed,
+}
+
+/// <summary>
+/// One entry in the trust team's review queue: the output of a fraud/risk rule (risky booking, off-platform payment
+/// request, duplicated listing photo, …). Rules only ever queue work for a person — nothing is blocked automatically.
+/// </summary>
 public sealed class FraudCheck : Entity
 {
+    public const int MaxNoteLength = 500;
+
     private FraudCheck() { }
 
     public string SubjectType { get; private set; } = default!;
@@ -131,7 +143,12 @@ public sealed class FraudCheck : Entity
     public int Score { get; private set; }
     public RiskDecision Decision { get; private set; }
     public string Details { get; private set; } = default!;
+    /// <summary>Resolved (confirmed or dismissed) — kept for the dashboard counter and older clients.</summary>
     public bool Acknowledged { get; private set; }
+    public FraudOutcome Outcome { get; private set; }
+    public Guid? ResolvedById { get; private set; }
+    public DateTimeOffset? ResolvedAt { get; private set; }
+    public string? ResolutionNote { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static FraudCheck Raise(string subjectType, Guid subjectId, Guid? userId, string ruleCode, int score, RiskDecision decision,
@@ -142,11 +159,24 @@ public sealed class FraudCheck : Entity
             SubjectId = subjectId,
             UserId = userId,
             RuleCode = ruleCode,
-            Score = score,
+            Score = Math.Clamp(score, 0, 100),
             Decision = decision,
-            Details = details,
+            Details = details.Length > 500 ? details[..497] + "..." : details,
+            Outcome = FraudOutcome.Pending,
             CreatedAt = now,
         };
 
-    public void Acknowledge() => Acknowledged = true;
+    public Result Resolve(FraudOutcome outcome, Guid resolvedBy, string? note, DateTimeOffset now)
+    {
+        if (outcome == FraudOutcome.Pending) return Error.Validation("fraud.outcome", "Choose confirmed or dismissed.");
+        if (Outcome != FraudOutcome.Pending) return Error.Conflict("fraud.resolved", "This alert has already been reviewed.");
+        var trimmed = note?.Trim();
+        if (trimmed?.Length > MaxNoteLength) return Error.Validation("fraud.note", $"Notes can be up to {MaxNoteLength} characters.");
+        Outcome = outcome;
+        Acknowledged = true;
+        ResolvedById = resolvedBy;
+        ResolvedAt = now;
+        ResolutionNote = string.IsNullOrEmpty(trimmed) ? null : trimmed;
+        return Result.Success();
+    }
 }

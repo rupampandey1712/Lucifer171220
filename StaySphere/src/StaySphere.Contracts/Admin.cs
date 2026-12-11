@@ -16,8 +16,19 @@ public sealed record AdminPropertyDto(Guid Id, string Title, Guid HostId, string
 public sealed record AuditLogDto(long Id, Guid? ActorId, string? ActorName, string Action, string EntityType, string? EntityId,
     string? Details, string? IpAddress, string? CorrelationId, DateTimeOffset At);
 
+/// <param name="Outcome">Pending, Confirmed or Dismissed.</param>
+/// <param name="UserStatus">The flagged user's account status (Active, Suspended, …), to show whether action was already taken.</param>
 public sealed record FraudAlertDto(Guid Id, string SubjectType, Guid SubjectId, Guid? UserId, string RuleCode, int Score, string Decision,
-    string Details, bool Acknowledged, DateTimeOffset CreatedAt);
+    string Details, bool Acknowledged, DateTimeOffset CreatedAt, string Outcome, string? UserName, string? UserEmail, string? UserStatus,
+    string? ResolvedByName, DateTimeOffset? ResolvedAt, string? ResolutionNote);
+
+/// <param name="Outcome">"Confirmed" (real fraud or scam) or "Dismissed" (false positive).</param>
+/// <param name="Action">With Confirmed: "none", "suspend_user" (the flagged user) or "suspend_listing" (for listing alerts).</param>
+public sealed record ResolveFraudAlertRequest(string Outcome, string? Note, string? Action);
+
+public sealed record FraudQueueSummaryDto(int Open, int HighRisk, int ResolvedLast7Days, IReadOnlyList<FraudRuleCountDto> OpenByRule);
+
+public sealed record FraudRuleCountDto(string RuleCode, int Count);
 
 public sealed record ReportDto(Guid Id, Guid ReporterId, string ReporterName, string TargetType, Guid TargetId, string Reason, string Status, DateTimeOffset CreatedAt);
 

@@ -192,7 +192,8 @@ public sealed class PropertyService(
         var storedFull = await storage.UploadAsync(ImageContainer, baseKey + processed.Value.Extension, full, processed.Value.ContentType, ct);
         var storedThumb = await storage.UploadAsync(ImageContainer, baseKey + "_thumb" + processed.Value.Extension, thumb, processed.Value.ContentType, ct);
 
-        var image = property.Value.AddImage(storedFull.Url, storedThumb.Url, storedFull.Key, processed.Value.Width, processed.Value.Height);
+        var image = property.Value.AddImage(storedFull.Url, storedThumb.Url, storedFull.Key, processed.Value.Width, processed.Value.Height,
+            fingerprint: processed.Value.Fingerprint, addedAt: clock.GetUtcNow());
         audit.Record("property.image_added", nameof(Property), id.ToString(), new { imageId = image.Id });
         var saved = await SaveAsync(ct);
         if (saved.IsFailure) return saved.Error!;

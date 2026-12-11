@@ -1100,9 +1100,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** The trust & safety review queue. status: open (default), resolved or all. */
         get: {
             parameters: {
                 query?: {
+                    status?: string;
+                    rule?: string;
                     page?: number;
                     pageSize?: number;
                 };
@@ -1147,6 +1150,129 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/fraud-alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Admin.FraudQueueSummaryDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/fraud-alerts/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirms or dismisses an alert, optionally suspending the flagged user or listing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Admin.ResolveFraudAlertRequest"];
+                    "text/json": components["schemas"]["Admin.ResolveFraudAlertRequest"];
+                    "application/*+json": components["schemas"]["Admin.ResolveFraudAlertRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Admin.FraudAlertDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10898,6 +11024,28 @@ export interface components {
             acknowledged: boolean;
             /** Format: date-time */
             createdAt: string;
+            outcome: string;
+            userName?: string | null;
+            userEmail?: string | null;
+            userStatus?: string | null;
+            resolvedByName?: string | null;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolutionNote?: string | null;
+        };
+        "Admin.FraudQueueSummaryDto": {
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            highRisk: number;
+            /** Format: int32 */
+            resolvedLast7Days: number;
+            openByRule: components["schemas"]["Admin.FraudRuleCountDto"][];
+        };
+        "Admin.FraudRuleCountDto": {
+            ruleCode: string;
+            /** Format: int32 */
+            count: number;
         };
         "Admin.HostDashboardDto": {
             /** Format: int32 */
@@ -10943,6 +11091,11 @@ export interface components {
             status: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        "Admin.ResolveFraudAlertRequest": {
+            outcome: string;
+            note?: string | null;
+            action?: string | null;
         };
         "Admin.TimePointDto": {
             /** Format: date */
@@ -11443,6 +11596,11 @@ export interface components {
             sentAt: string;
             isRead: boolean;
             attachment?: components["schemas"]["Engagement.MessageAttachmentDto"];
+            safety?: components["schemas"]["Engagement.MessageSafetyDto"];
+        };
+        "Engagement.MessageSafetyDto": {
+            kind: string;
+            notice: string;
         };
         "Engagement.NotificationDto": {
             /** Format: uuid */

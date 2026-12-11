@@ -39,7 +39,8 @@ public interface IFileStorageService
     string GetReadUrl(string container, string key);
 }
 
-public sealed record ProcessedImage(byte[] Full, byte[] Thumbnail, string ContentType, string Extension, int Width, int Height);
+/// <param name="Fingerprint">64-bit perceptual hash (dHash, see <c>PhotoFingerprint</c>) of the decoded image, when computed.</param>
+public sealed record ProcessedImage(byte[] Full, byte[] Thumbnail, string ContentType, string Extension, int Width, int Height, long? Fingerprint = null);
 
 public interface IImageProcessor
 {

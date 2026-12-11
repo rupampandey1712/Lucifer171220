@@ -26,6 +26,7 @@ public static class DomainEventMapper
         UserSuspendedDomainEvent x => new UserSuspendedEvent(x.UserId),
         PropertyPublishedDomainEvent x => new PropertyPublishedEvent(x.PropertyId, x.HostId),
         PropertyChangedDomainEvent x => new PropertyChangedEvent(x.PropertyId, x.Change),
+        PropertyPhotoAddedDomainEvent x => new PropertyPhotoAddedEvent(x.PropertyId, x.ImageId, x.HostId),
         ReservationHeldDomainEvent x => new ReservationHeldEvent(x.ReservationId, x.PropertyId, x.GuestId),
         ReservationConfirmedDomainEvent x => new ReservationConfirmedEvent(x.ReservationId, x.PropertyId, x.GuestId, x.HostId, x.Total, x.Currency),
         ReservationCancelledDomainEvent x => new ReservationCancelledEvent(x.ReservationId, x.PropertyId, x.GuestId, x.HostId, x.RefundAmount, x.Currency),

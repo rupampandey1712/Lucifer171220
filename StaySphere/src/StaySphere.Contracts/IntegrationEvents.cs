@@ -18,6 +18,7 @@ public sealed record EmailVerifiedEvent(Guid UserId, string Email) : Integration
 public sealed record UserSuspendedEvent(Guid UserId) : IntegrationEvent;
 public sealed record PropertyPublishedEvent(Guid PropertyId, Guid HostId) : IntegrationEvent;
 public sealed record PropertyChangedEvent(Guid PropertyId, string Change) : IntegrationEvent;
+public sealed record PropertyPhotoAddedEvent(Guid PropertyId, Guid ImageId, Guid HostId) : IntegrationEvent;
 public sealed record ReservationHeldEvent(Guid ReservationId, Guid PropertyId, Guid GuestId) : IntegrationEvent;
 public sealed record ReservationConfirmedEvent(Guid ReservationId, Guid PropertyId, Guid GuestId, Guid HostId, decimal Total, string Currency) : IntegrationEvent;
 public sealed record ReservationCancelledEvent(Guid ReservationId, Guid PropertyId, Guid GuestId, Guid HostId, decimal RefundAmount, string Currency) : IntegrationEvent;

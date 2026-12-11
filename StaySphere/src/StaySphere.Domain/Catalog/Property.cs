@@ -175,11 +175,15 @@ public sealed class Property : AggregateRoot
 
     public bool HasAmenity(string code) => _amenities.Any(a => a.AmenityCode == code);
 
-    public PropertyImage AddImage(string url, string thumbnailUrl, string? blobKey, int width, int height, bool aiGenerated = false)
+    /// <param name="fingerprint">Perceptual hash of an uploaded photo; when set, trust checks look for the same photo on other hosts' listings.</param>
+    /// <param name="addedAt">Upload time — a copy is the later of two matching photos.</param>
+    public PropertyImage AddImage(string url, string thumbnailUrl, string? blobKey, int width, int height, bool aiGenerated = false,
+        long? fingerprint = null, DateTimeOffset? addedAt = null)
     {
         var image = new PropertyImage(Id, url, thumbnailUrl, blobKey, width, height,
-            _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1, aiGenerated);
+            _images.Count == 0 ? 0 : _images.Max(i => i.SortOrder) + 1, aiGenerated) { Fingerprint = fingerprint, AddedAt = addedAt };
         _images.Add(image);
+        if (fingerprint is not null) Raise(new PropertyPhotoAddedDomainEvent(Id, image.Id, HostId));
         return image;
     }
 
@@ -385,6 +389,9 @@ public sealed class PropertyImage : Entity
     public int SortOrder { get; private set; }
     /// <summary>An AI-generated illustration (demo data), not a photo of the real place. Shown with a label.</summary>
     public bool AiGenerated { get; private set; }
+    /// <summary>64-bit perceptual hash (dHash) used to spot the same photo on another host's listing.</summary>
+    public long? Fingerprint { get; internal init; }
+    public DateTimeOffset? AddedAt { get; internal init; }
 
     internal void SetSortOrder(int order) => SortOrder = order;
 }
@@ -459,6 +466,7 @@ public sealed class BlockedDate
 
 public sealed record PropertyPublishedDomainEvent(Guid PropertyId, Guid HostId) : IDomainEvent;
 public sealed record PropertyChangedDomainEvent(Guid PropertyId, string Change) : IDomainEvent;
+public sealed record PropertyPhotoAddedDomainEvent(Guid PropertyId, Guid ImageId, Guid HostId) : IDomainEvent;
 
 /// <summary>A doorway in a tour room: where it sits in the panorama (degrees) and which room it leads to.</summary>
 public sealed class TourHotspot

@@ -434,9 +434,19 @@ public sealed class AdminController(IAdminService admin, IReviewService reviews,
     [HttpPost("reports/{id:guid}/resolve")]
     public async Task<IActionResult> ResolveReport(Guid id, [FromQuery] bool actioned, CancellationToken ct) => FromResult(await admin.ResolveReportAsync(id, actioned, ct));
 
+    /// <summary>The trust &amp; safety review queue. <paramref name="status"/>: open (default), resolved or all.</summary>
     [HttpGet("fraud-alerts")]
-    public async Task<ActionResult<PagedResult<FraudAlertDto>>> FraudAlerts([FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken ct = default) =>
-        Ok(await admin.FraudAlertsAsync(page, pageSize, ct));
+    public async Task<ActionResult<PagedResult<FraudAlertDto>>> FraudAlerts([FromQuery] string? status, [FromQuery] string? rule, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25, CancellationToken ct = default) =>
+        Ok(await admin.FraudAlertsAsync(status, rule, page, pageSize, ct));
+
+    [HttpGet("fraud-alerts/summary")]
+    public async Task<ActionResult<FraudQueueSummaryDto>> FraudSummary(CancellationToken ct) => Ok(await admin.FraudSummaryAsync(ct));
+
+    /// <summary>Confirms or dismisses an alert, optionally suspending the flagged user or listing.</summary>
+    [HttpPost("fraud-alerts/{id:guid}/resolve")]
+    public async Task<ActionResult<FraudAlertDto>> ResolveFraudAlert(Guid id, ResolveFraudAlertRequest request, CancellationToken ct) =>
+        FromResult(await admin.ResolveFraudAlertAsync(id, request, ct));
 
     [HttpPost("fraud-alerts/{id:guid}/acknowledge")]
     public async Task<IActionResult> Acknowledge(Guid id, CancellationToken ct) => FromResult(await admin.AcknowledgeFraudAlertAsync(id, ct));

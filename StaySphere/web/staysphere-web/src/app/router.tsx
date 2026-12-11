@@ -54,6 +54,7 @@ const AdminPaymentsPage = lazyNamed(() => import('@/features/admin/AdminPages'),
 const AdminReviewsPage = lazyNamed(() => import('@/features/admin/AdminPages'), 'AdminReviewsPage');
 const AdminReportsPage = lazyNamed(() => import('@/features/admin/AdminPages'), 'AdminReportsPage');
 const AdminAuditPage = lazyNamed(() => import('@/features/admin/AdminPages'), 'AdminAuditPage');
+const AdminTrustPage = lazyNamed(() => import('@/features/admin/TrustQueue'), 'AdminTrustPage');
 
 const authed = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>;
 
@@ -120,6 +121,7 @@ export const router = createBrowserRouter([
           { path: 'payments', element: <AdminPaymentsPage /> },
           { path: 'reviews', element: <AdminReviewsPage /> },
           { path: 'reports', element: <AdminReportsPage /> },
+          { path: 'trust', element: <AdminTrustPage /> },
           { path: 'audit', element: <AdminAuditPage /> },
         ],
       },
