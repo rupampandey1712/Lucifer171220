@@ -101,14 +101,19 @@ public sealed class ReviewService(IAppDbContext db, ICurrentUser currentUser, IC
         return Result.Success();
     }
 
+    /// <summary>
+    /// Recomputes the listing's rating from its published reviews in one atomic UPDATE. It runs both in the request that
+    /// creates or moderates a review and in the outbox handler for <c>ReviewCreatedEvent</c>, often at the same moment
+    /// for back-to-back reviews. Loading and saving the tracked Property made those runs collide on its rowversion and
+    /// fail the guest's request after the review was already saved. The figures are derived data recomputed from the
+    /// source each time, so last-writer-wins is always correct here (same rounding as <c>Property.ApplyReviewStats</c>).
+    /// </summary>
     public async Task RecalculatePropertyRatingAsync(Guid propertyId, CancellationToken ct)
     {
-        var stats = await db.Reviews.Where(r => r.PropertyId == propertyId && r.Status == ReviewStatus.Published)
-            .GroupBy(_ => 1).Select(g => new { Avg = g.Average(r => (double)r.Overall), Count = g.Count() }).FirstOrDefaultAsync(ct);
-        var property = await db.Properties.FirstOrDefaultAsync(p => p.Id == propertyId, ct);
-        if (property is null) return;
-        property.ApplyReviewStats(stats?.Avg ?? 0, stats?.Count ?? 0);
-        await db.SaveChangesAsync(ct);
+        var published = db.Reviews.Where(r => r.PropertyId == propertyId && r.Status == ReviewStatus.Published);
+        await db.Properties.Where(p => p.Id == propertyId).ExecuteUpdateAsync(s => s
+            .SetProperty(p => p.RatingAverage, _ => Math.Round(published.Average(r => (double?)r.Overall) ?? 0, 2))
+            .SetProperty(p => p.ReviewCount, _ => published.Count()), ct);
         await cache.RemoveAsync(CacheKeys.Property(propertyId), ct);
     }
 
