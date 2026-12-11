@@ -15,7 +15,7 @@
     "gen:api": "openapi-typescript ${API_URL:-http://localhost:8081}/openapi/v1.json -o src/api/schema.d.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "5.9.1",
+    "@hookform/resolvers": "7.0.12",
     "@microsoft/signalr": "11.0.0",
     "@photo-sphere-viewer/core": "5.15.1",
     "@photo-sphere-viewer/gyroscope-plugin": "5.15.1",
