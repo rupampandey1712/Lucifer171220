@@ -86,3 +86,19 @@ public sealed record ListingWriterRequest(string? Notes, string? Tone);
 /// </summary>
 public sealed record ListingDraftDto(string Title, string Description, IReadOnlyList<string> Highlights, IReadOnlyList<string> Warnings,
     string Engine, int RemainingToday);
+
+/// <summary>A host's calendar sync for one listing: the feed other sites import, and the feeds imported from them.</summary>
+public sealed record CalendarSyncDto(Guid PropertyId, string ExportUrl, DateTimeOffset? ExportLastFetchedAt, IReadOnlyList<CalendarImportDto> Imports);
+
+/// <summary>
+/// An imported calendar. Host is the feed's domain only (the full URL is a secret and is never returned). Status:
+/// Pending, Ok or Failing. Conflicts: periods it marks busy that overlap StaySphere reservations (possible double bookings).
+/// </summary>
+public sealed record CalendarImportDto(Guid Id, string Name, string Host, string Status, DateTimeOffset? LastSyncedAt, DateTimeOffset? LastAttemptAt,
+    string? LastError, int EventCount, int BlockedNights, IReadOnlyList<CalendarRangeDto> Conflicts);
+
+/// <summary>Nights from Start (inclusive) to End (exclusive, the checkout day).</summary>
+public sealed record CalendarRangeDto(DateOnly Start, DateOnly End);
+
+/// <summary>Url: the other site's iCal export address (https:// or webcal://).</summary>
+public sealed record AddCalendarImportRequest(string Name, string Url);

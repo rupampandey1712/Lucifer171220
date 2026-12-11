@@ -33,6 +33,7 @@ const SmartPricingPage = lazyNamed(() => import('@/features/host/SmartPricing'),
 const TourEditorPage = lazyNamed(() => import('@/features/tour/TourEditor'), 'TourEditorPage');
 const PriceAlertsPage = lazyNamed(() => import('@/features/alerts/PriceAlerts'), 'PriceAlertsPage');
 const ArrivalGuideEditorPage = lazyNamed(() => import('@/features/arrival/ArrivalGuide'), 'ArrivalGuideEditorPage');
+const CalendarSyncPage = lazyNamed(() => import('@/features/host/CalendarSync'), 'CalendarSyncPage');
 const SplitSharesPage = lazyNamed(() => import('@/features/split/SplitPayments'), 'SplitSharesPage');
 const WishlistsPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistsPage');
 const WishlistPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistPage');
@@ -97,6 +98,7 @@ export const router = createBrowserRouter([
           { path: 'properties/:id/pricing', element: <SmartPricingPage /> },
           { path: 'properties/:id/tour', element: <TourEditorPage /> },
           { path: 'properties/:id/arrival', element: <ArrivalGuideEditorPage /> },
+          { path: 'properties/:id/calendar-sync', element: <CalendarSyncPage /> },
           { path: 'calendar', element: <HostCalendarPage /> },
           { path: 'reservations', element: <HostReservationsPage /> },
           { path: 'earnings', element: <HostEarningsPage /> },

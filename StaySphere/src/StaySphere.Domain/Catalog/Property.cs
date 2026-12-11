@@ -313,11 +313,33 @@ public sealed class Property : AggregateRoot
             _blockedDates.Add(new BlockedDate(Id, d));
     }
 
+    /// <summary>Removes the host's own blocks. Dates blocked by an imported calendar stay: that calendar owns them.</summary>
     public void UnblockDates(IEnumerable<DateOnly> dates)
     {
         var set = dates.ToHashSet();
-        _blockedDates.RemoveAll(b => set.Contains(b.Date));
+        _blockedDates.RemoveAll(b => b.SourceCalendarId is null && set.Contains(b.Date));
     }
+
+    /// <summary>
+    /// Makes the nights an imported calendar blocks match <paramref name="nights"/>: adds new ones (unless the date is
+    /// already blocked, by the host or another calendar) and releases the ones it no longer lists. Returns the counts.
+    /// </summary>
+    public (int Added, int Removed) SyncImportedNights(Guid calendarId, IReadOnlySet<DateOnly> nights)
+    {
+        var removed = _blockedDates.RemoveAll(b => b.SourceCalendarId == calendarId && !nights.Contains(b.Date));
+        var taken = _blockedDates.Select(b => b.Date).ToHashSet();
+        var added = 0;
+        foreach (var night in nights.Where(n => !taken.Contains(n)).Order())
+        {
+            _blockedDates.Add(new BlockedDate(Id, night, calendarId));
+            added++;
+        }
+
+        return (added, removed);
+    }
+
+    /// <summary>Releases every night an imported calendar blocked (the host removed the calendar).</summary>
+    public int ReleaseImportedNights(Guid calendarId) => _blockedDates.RemoveAll(b => b.SourceCalendarId == calendarId);
 
     public Result AddSeasonalPrice(DateOnly start, DateOnly end, decimal nightlyPrice)
     {
@@ -422,14 +444,17 @@ public sealed class BlockedDate
 {
     private BlockedDate() { }
 
-    internal BlockedDate(Guid propertyId, DateOnly date)
+    internal BlockedDate(Guid propertyId, DateOnly date, Guid? sourceCalendarId = null)
     {
         PropertyId = propertyId;
         Date = date;
+        SourceCalendarId = sourceCalendarId;
     }
 
     public Guid PropertyId { get; private set; }
     public DateOnly Date { get; private set; }
+    /// <summary>Null when the host blocked the date; otherwise the imported calendar (<see cref="CalendarImport"/>) that did.</summary>
+    public Guid? SourceCalendarId { get; private set; }
 }
 
 public sealed record PropertyPublishedDomainEvent(Guid PropertyId, Guid HostId) : IDomainEvent;

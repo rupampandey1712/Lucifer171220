@@ -111,6 +111,7 @@ export function HostPropertiesPage() {
                 {flags.data?.DynamicPricing && p.status === 'Published' && <Link to={`/host/properties/${p.id}/pricing`} className="btn-secondary !py-1.5 text-xs">Smart pricing</Link>}
                 <Link to={`/host/properties/${p.id}/tour`} className="btn-secondary !py-1.5 text-xs">360° tour</Link>
                 <Link to={`/host/properties/${p.id}/arrival`} className="btn-secondary !py-1.5 text-xs">Check-in guide</Link>
+                <Link to={`/host/properties/${p.id}/calendar-sync`} className="btn-secondary !py-1.5 text-xs">Calendar sync</Link>
                 <Link to={`/property/${p.id}`} className="btn-ghost !py-1.5 text-xs">View</Link></div> },
             ]} />
         )}

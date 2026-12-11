@@ -81,7 +81,9 @@ erDiagram
 ### pricing
 | Table | Key columns | Notes |
 |---|---|---|
-| BlockedDates | PropertyId, Date, Reason (HostBlock/Maintenance) | PK(PropertyId, Date) |
+| BlockedDates | PropertyId, Date, SourceCalendarId (null = blocked by the host; else the CalendarImport that blocked it) | PK(PropertyId, Date); IX(SourceCalendarId) WHERE NOT NULL |
+| CalendarImports | Id, PropertyId, Name, UrlCipher (AES-GCM; the feed URL is a secret), UrlHost, Status (Pending/Ok/Failing), LastAttemptAt, LastSyncedAt, LastError, ConsecutiveFailures, EventCount, BlockedNights, ETag, RemoteLastModified, NotifiedConflicts, RowVersion | IX(PropertyId); IX(LastAttemptAt); FK Property (cascade) |
+| CalendarExports | PropertyId, TokenHash (SHA-256, lookup), TokenCipher (AES-GCM, so the host can copy the URL again), CreatedAt, LastFetchedAt | PK(PropertyId); UX(TokenHash); FK Property (cascade) |
 | PricingRules | PropertyId, Kind (Weekend/LengthOfStay/LastMinute), Adjustment (percent or amount), Params JSON | |
 | ArrivalGuides | Id, PropertyId, Directions, AccessInstructions, Parking, WifiName, WifiPasswordCipher, DoorCodeCipher (AES-GCM `v1.` tokens), RowVersion | UX(PropertyId); FK Property (cascade) |
 | SeasonalPricing | PropertyId, StartDate, EndDate, NightlyPrice | CK(EndDate > StartDate) |

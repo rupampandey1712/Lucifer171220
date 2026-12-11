@@ -83,3 +83,5 @@ export type ArrivalGuide = S['Properties.ArrivalGuideDto'];
 export type HostArrivalGuide = S['Properties.HostArrivalGuideDto'];
 export type ArrivalGuideRequest = S['Properties.ArrivalGuideRequest'];
 export type ListingDraft = S['Properties.ListingDraftDto'];
+export type CalendarSync = S['Properties.CalendarSyncDto'];
+export type CalendarImport = S['Properties.CalendarImportDto'];

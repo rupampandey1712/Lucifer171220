@@ -211,6 +211,7 @@ internal sealed class BlockedDateConfiguration : IEntityTypeConfiguration<Blocke
     {
         b.ToTable("BlockedDates", "pricing");
         b.HasKey(x => new { x.PropertyId, x.Date });
+        b.HasIndex(x => x.SourceCalendarId).HasFilter("[SourceCalendarId] IS NOT NULL");
     }
 }
 
@@ -870,5 +871,39 @@ internal sealed class WishlistVoteConfiguration : IEntityTypeConfiguration<Wishl
     {
         b.ToTable("WishlistVotes", "engagement", t => t.HasCheckConstraint("CK_WishlistVotes_Value", "[Value] IN (-1, 1)"));
         b.HasKey(x => new { x.WishlistId, x.PropertyId, x.UserId });
+    }
+}
+
+internal sealed class CalendarImportConfiguration : IEntityTypeConfiguration<CalendarImport>
+{
+    public void Configure(EntityTypeBuilder<CalendarImport> b)
+    {
+        b.ToTable("CalendarImports", "catalog");
+        b.HasIndex(x => x.PropertyId);
+        b.HasIndex(x => x.LastAttemptAt);
+        b.Property(x => x.Name).HasMaxLength(CalendarImport.MaxNameLength);
+        b.Property(x => x.UrlCipher).HasMaxLength(3000); // ciphertext of a URL of up to 2000 characters
+        b.Property(x => x.UrlHost).HasMaxLength(255);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.LastError).HasMaxLength(300);
+        b.Property(x => x.ETag).HasMaxLength(200);
+        b.Property(x => x.NotifiedConflicts).HasMaxLength(2000);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        b.Ignore(x => x.NextSyncAt);
+        b.Ignore(x => x.DomainEvents);
+    }
+}
+
+internal sealed class CalendarExportConfiguration : IEntityTypeConfiguration<CalendarExport>
+{
+    public void Configure(EntityTypeBuilder<CalendarExport> b)
+    {
+        b.ToTable("CalendarExports", "catalog");
+        b.HasKey(x => x.PropertyId);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.Property(x => x.TokenHash).HasMaxLength(64).IsFixedLength();
+        b.Property(x => x.TokenCipher).HasMaxLength(200);
+        b.HasOne<Property>().WithOne().HasForeignKey<CalendarExport>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
     }
 }

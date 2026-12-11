@@ -48,6 +48,8 @@ public interface IAppDbContext
     DbSet<Wishlist> Wishlists { get; }
     DbSet<PriceAlert> PriceAlerts { get; }
     DbSet<ArrivalGuide> ArrivalGuides { get; }
+    DbSet<CalendarImport> CalendarImports { get; }
+    DbSet<CalendarExport> CalendarExports { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
     DbSet<Notification> Notifications { get; }

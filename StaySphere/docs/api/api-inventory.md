@@ -31,6 +31,12 @@ The **RL** column gives the rate-limit policy.
 | GET | /me/consents | User | | Terms, Privacy, MarketingEmails, ProductAnalytics with policy version |
 | PUT | /me/consents/{purpose} | User | | Append-only record; withdrawing Terms/Privacy → 422 |
 | POST | /host/properties/{id}/listing-writer `{notes?, tone?}` | Host (own listing) | | AI listing writer: draft title/description/highlights + warnings; saves nothing; 20/day per host (429), AI rate limit |
+| GET | /host/properties/{id}/calendar-sync | Host (own listing) | | Export feed URL + imported calendars (status, last sync, error, blocked nights, double-booking conflicts); no-store |
+| POST | /host/properties/{id}/calendar-sync/export/rotate | Host (own listing) | | New export URL; the old one 404s |
+| POST | /host/properties/{id}/calendar-sync/imports `{name, url}` | Host (own listing) | | Import an iCal feed (https/webcal, public hosts only, max 5) and sync it now; 422 bad URL, 409 limit |
+| DELETE | /host/properties/{id}/calendar-sync/imports/{importId} | Host (own listing) | | Stop importing; releases the dates it blocked |
+| POST | /host/properties/{id}/calendar-sync/imports/{importId}/sync | Host (own listing) | | Sync now (429 within a minute of the last attempt) |
+| GET | /calendar/{token}.ics | Anonymous (secret token) | | The listing's iCal feed (text/calendar): StaySphere bookings + host blocks, no guest details; 404 for unknown/rotated tokens |
 | GET, PUT | /host/properties/{id}/arrival-guide | Host (own listing) | | Check-in guide (204 if none); codes encrypted at rest; null keeps a code, "" clears it; no-store |
 | GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
 | POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |

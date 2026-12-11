@@ -151,6 +151,27 @@ A cheaper price for dates you can't book isn't news. Stays shared by several wat
 expire at check-in, end if the listing stops being bookable, and are listed under **Price alerts** in the user menu
 (current price, the drop since you started, lowest seen). Up to 20 per person; hosts can't watch their own listings.
 
+## Calendar sync (iCal)
+
+Hosts who also list on Airbnb, Booking.com or Vrbo open **Calendar sync** on a listing (Host → Listings):
+
+- **Export:** a secret feed URL (`/api/v1/calendar/{token}.ics`) to paste into the other sites. It lists StaySphere
+  bookings and the host's own blocked dates as all-day events, with no guest names. Only a hash of the token is used to
+  look it up; **Create a new link** rotates it and the old URL stops working at once. Dates imported from other sites
+  aren't exported, so two sites importing each other can't keep a date blocked forever.
+- **Import:** up to 5 iCal feeds per listing, synced when added, every 30 minutes by the `calendar-sync` job (with
+  backoff while a feed keeps failing, up to 12 hours), or with **Sync now**. Their bookings become blocked dates tagged
+  with the feed, so search, quotes and booking all respect them. The host can't unblock those by hand (the other site
+  owns them); removing the calendar releases them. Feed URLs are secrets on most sites, so they're stored encrypted and
+  only the domain is ever shown again.
+- **Safe by default:** a failed fetch, or a 200 response that isn't a calendar, never releases dates; after 3 failures in
+  a row the host is told once. A booking elsewhere on nights already booked here is flagged on the page and emailed to
+  the host as a **possible double booking** (each overlap once).
+- **No way into the private network:** feeds must be `https://` on port 443 (`webcal://` is accepted and upgraded), and
+  every connection, redirects included, is checked when it is made: the host name must resolve only to public internet
+  addresses (no private, loopback, link-local/cloud-metadata or reserved ranges, IPv4 or IPv6). Responses are capped at
+  2 MB and 20 seconds; conditional requests (ETag / Last-Modified) avoid refetching unchanged feeds.
+
 ## AI listing writer
 
 On the **Description** step of the listing editor, hosts choose **Write it for me**: add a few notes in their own

@@ -184,8 +184,51 @@ public sealed class SupportController(ISupportService support) : ApiControllerBa
 [Authorize(Policy = Policies.CanManageProperty)]
 public sealed class HostController(IPropertyService properties, IReservationService reservations, IPaymentService payments, IReviewService reviews,
     IHostDashboardService dashboard, IBookingRequestService requests, IPayoutService payouts, IPromotionService promotions, IHostVerificationService verification, IPricingAdvisorService pricing,
-    Application.Catalog.IArrivalGuideService arrival, Application.Catalog.IListingWriterService writer) : ApiControllerBase
+    Application.Catalog.IArrivalGuideService arrival, Application.Catalog.IListingWriterService writer,
+    Application.Catalog.ICalendarSyncService calendars) : ApiControllerBase
 {
+    /// <summary>Calendar sync: the listing's export feed URL and the calendars imported from other sites (with possible double bookings).</summary>
+    [HttpGet("properties/{id:guid}/calendar-sync")]
+    public async Task<ActionResult<Contracts.Properties.CalendarSyncDto>> CalendarSync(Guid id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await calendars.GetAsync(id, ct));
+    }
+
+    /// <summary>Issues a new export URL; sites using the old one stop receiving updates.</summary>
+    [HttpPost("properties/{id:guid}/calendar-sync/export/rotate")]
+    public async Task<ActionResult<Contracts.Properties.CalendarSyncDto>> RotateCalendarExport(Guid id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await calendars.RotateExportAsync(id, ct));
+    }
+
+    /// <summary>Imports another site's iCal feed (HTTPS, public addresses only; up to 5 per listing) and syncs it straight away.</summary>
+    [HttpPost("properties/{id:guid}/calendar-sync/imports")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
+    public async Task<ActionResult<Contracts.Properties.CalendarSyncDto>> AddCalendarImport(Guid id, Contracts.Properties.AddCalendarImportRequest request, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await calendars.AddImportAsync(id, request, ct));
+    }
+
+    /// <summary>Stops importing a calendar and releases the dates it blocked.</summary>
+    [HttpDelete("properties/{id:guid}/calendar-sync/imports/{importId:guid}")]
+    public async Task<ActionResult<Contracts.Properties.CalendarSyncDto>> RemoveCalendarImport(Guid id, Guid importId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await calendars.RemoveImportAsync(id, importId, ct));
+    }
+
+    /// <summary>Syncs one imported calendar now (at most once a minute; it also syncs every 30 minutes on its own).</summary>
+    [HttpPost("properties/{id:guid}/calendar-sync/imports/{importId:guid}/sync")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
+    public async Task<ActionResult<Contracts.Properties.CalendarSyncDto>> SyncCalendarImport(Guid id, Guid importId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return FromResult(await calendars.SyncNowAsync(id, importId, ct));
+    }
+
     /// <summary>
     /// AI listing writer: drafts a title, description and highlights from the listing's saved facts and your notes.
     /// Nothing is saved; warnings flag claims the facts don't support. Limited per host per day (429 when used up).

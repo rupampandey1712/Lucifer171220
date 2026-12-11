@@ -178,3 +178,19 @@ public interface ISecretProtector
     /// <summary>Null when the value can't be decrypted (tampered with, or encrypted under a key that's gone).</summary>
     string? Unprotect(string ciphertext);
 }
+
+/// <summary>The outcome of fetching an external calendar feed. NotModified when the conditional request matched.</summary>
+public sealed record CalendarFetchResult(bool Success, bool NotModified, string? Body, string? ETag, DateTimeOffset? LastModified, string? Error)
+{
+    public static CalendarFetchResult Fail(string error) => new(false, false, null, null, null, error);
+}
+
+/// <summary>
+/// Fetches another site's iCal feed. Implementations must only reach public internet addresses over HTTPS (the URL comes
+/// from a host, so it must not become a way into the private network), limit size and time, and send conditional
+/// requests when an ETag or Last-Modified is known.
+/// </summary>
+public interface ICalendarFetcher
+{
+    Task<CalendarFetchResult> FetchAsync(Uri url, string? etag, DateTimeOffset? lastModified, CancellationToken ct);
+}
