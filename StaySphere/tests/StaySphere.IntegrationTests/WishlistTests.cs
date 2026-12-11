@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using StaySphere.Application.Abstractions;
+using StaySphere.Application.Engagement;
 using StaySphere.Contracts.Engagement;
 using StaySphere.IntegrationTests.Infrastructure;
 
@@ -71,13 +72,15 @@ public sealed class WishlistTests(ApiFactory api)
         var (owner, friend) = (As(ownerMain), As(friendMain));
 
         var list = await (await owner.PostJsonAsync("/api/v1/wishlists", new CreateWishlistRequest("Weekend away"))).ReadAsync<WishlistDto>();
-        await friend.PostJsonAsync("/api/v1/wishlists/join", new JoinWishlistRequest(list.InviteUrl.Split('/')[^1]));
+        (await friend.PostJsonAsync("/api/v1/wishlists/join", new JoinWishlistRequest(list.InviteUrl.Split('/')[^1]))).StatusCode.ShouldBe(HttpStatusCode.OK);
         notifier.Sent.Clear();
 
-        await friend.PostJsonAsync($"/api/v1/wishlists/{list.Id}/items", new AddWishlistItemRequest(flat));
+        (await friend.PostJsonAsync($"/api/v1/wishlists/{list.Id}/items", new AddWishlistItemRequest(flat))).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        notifier.Sent.Select(s => s.UserId).ShouldBe([ownerAuth.User.Id, friendAuth.User.Id], ignoreOrder: true);
-        notifier.Sent.ShouldAllBe(s => s.Method == "WishlistChanged");
+        // Only the wishlist pushes: the same notifier also carries other real-time messages, such as the welcome
+        // notification for a new account, which the outbox delivers in the background and can land at any moment.
+        notifier.Sent.Where(s => s.Method == WishlistService.ChangedEvent).Select(s => s.UserId)
+            .ShouldBe([ownerAuth.User.Id, friendAuth.User.Id], ignoreOrder: true);
     }
 
     [Fact]
