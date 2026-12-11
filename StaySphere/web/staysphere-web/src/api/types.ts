@@ -75,3 +75,6 @@ export type ExperienceCard = S['Experiences.ExperienceCardDto'];
 export type ExperienceDetail = S['Experiences.ExperienceDetailDto'];
 export type ExperienceSlot = S['Experiences.ExperienceSlotDto'];
 export type ExperienceBooking = S['Experiences.ExperienceBookingDto'];
+export type SplitPayment = S['Payments.SplitPaymentDto'];
+export type SplitShare = S['Payments.SplitShareDto'];
+export type MySplitShare = S['Payments.MySplitShareDto'];

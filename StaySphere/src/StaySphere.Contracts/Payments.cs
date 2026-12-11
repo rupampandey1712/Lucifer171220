@@ -31,3 +31,20 @@ public sealed record PayoutDto(Guid Id, Guid HostId, string? HostName, decimal A
 /// <param name="HostedOnboarding">True when bank details are collected by the payout provider (Stripe Connect) rather than a form here.</param>
 public sealed record PayoutSummaryDto(PayoutAccountDto? Account, IReadOnlyList<CurrencyBalanceDto> Balances, IReadOnlyList<PayoutDto> Payouts,
     string Schedule, bool HostedOnboarding = false);
+
+/// <summary>Split the cost of a paid booking with friends: one email per friend; shares are computed server-side.</summary>
+public sealed record CreateSplitPaymentRequest(IReadOnlyList<string> Emails);
+
+public sealed record SplitShareDto(Guid Id, string Email, decimal Amount, string Status, DateTimeOffset? PaidAt, bool Reimbursed,
+    string? FailureReason);
+
+/// <summary>The organizer's view of a split.</summary>
+public sealed record SplitPaymentDto(Guid Id, Guid ReservationId, decimal Total, string Currency, decimal OrganizerAmount,
+    decimal CollectedAmount, decimal ReimbursedAmount, bool CanChange, IReadOnlyList<SplitShareDto> Shares);
+
+/// <summary>A share someone asked the current user to pay.</summary>
+public sealed record MySplitShareDto(Guid ShareId, Guid ReservationId, string PropertyTitle, string? PropertyImageUrl, string City,
+    DateOnly CheckIn, DateOnly CheckOut, string OrganizerName, decimal Amount, string Currency, string Status, string? FailureReason,
+    string? CardLast4, DateTimeOffset? PaidAt);
+
+public sealed record PaySplitShareRequest(string PaymentMethodToken);

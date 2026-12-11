@@ -31,6 +31,7 @@ const HostPromotionsPage = lazyNamed(() => import('@/features/host/Promotions'),
 const HostVerificationPage = lazyNamed(() => import('@/features/host/Verification'), 'HostVerificationPage');
 const SmartPricingPage = lazyNamed(() => import('@/features/host/SmartPricing'), 'SmartPricingPage');
 const TourEditorPage = lazyNamed(() => import('@/features/tour/TourEditor'), 'TourEditorPage');
+const SplitSharesPage = lazyNamed(() => import('@/features/split/SplitPayments'), 'SplitSharesPage');
 const WishlistsPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistsPage');
 const WishlistPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'WishlistPage');
 const JoinWishlistPage = lazyNamed(() => import('@/features/wishlists/WishlistPages'), 'JoinWishlistPage');
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
       { path: '/experiences/:id', element: <ExperiencePage /> },
       { path: '/trips/:id', element: authed(<TripDetailPage />) },
       { path: '/favorites', element: authed(<FavoritesPage />) },
+      { path: '/split-payments', element: authed(<SplitSharesPage />) },
       { path: '/wishlists', element: authed(<WishlistsPage />) },
       { path: '/wishlists/join/:token', element: authed(<JoinWishlistPage />) },
       { path: '/wishlists/:id', element: authed(<WishlistPage />) },

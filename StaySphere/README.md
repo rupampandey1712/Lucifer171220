@@ -137,6 +137,22 @@ a room bar jumps anywhere. Search has a **360° tour** filter and cards show a b
 - Viewer: [Photo Sphere Viewer](https://photo-sphere-viewer.js.org) with its virtual-tour, markers and gyroscope plugins,
   loaded only when a tour is opened (three.js is in its own chunk).
 
+## Split the cost with friends
+
+On a confirmed trip, **Split the cost** invites up to 9 friends by email. StaySphere splits the total evenly (rounded down
+to the cent; the organizer covers the remainder) and each friend pays their part by card under **Split payments** in the
+user menu. Friends without an account get an email and find the share waiting after signing up with that address.
+
+- **The booking never depends on friends paying.** The organizer has already paid the whole stay, so the host and the
+  dates are safe. As each friend pays, their share is **refunded to the organizer's card** (a "reimbursement" refund on
+  the original payment that the host's books never see).
+- Shares are computed server-side; a friend can only pay the share sent to their account's email, once. The charge
+  attempt id is the provider idempotency key, so a retry can't charge twice; a declined card leaves the share open.
+- Charges the provider confirms later, and reimbursements that failed at the provider, are settled by the
+  `reconcile-split-payments` job. Unpaid invitations close when the trip is cancelled or 60 days after checkout.
+- **Cancellation:** the policy refund is shared in proportion to what everyone paid (each friend's part rounded down,
+  the organizer gets the rest). The ledger still records one refund of the policy amount, exactly as for an unsplit trip.
+
 ## Group wishlists (plan together, vote live)
 
 Under **Group wishlists** in the user menu, guests create a shared list ("Lisbon in June") and send its **invite link**.

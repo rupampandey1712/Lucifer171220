@@ -28,6 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<ReservationNight> ReservationNights => Set<ReservationNight>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<SplitPayment> SplitPayments => Set<SplitPayment>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<PayoutAccount> PayoutAccounts => Set<PayoutAccount>();
     public DbSet<HostPayout> HostPayouts => Set<HostPayout>();

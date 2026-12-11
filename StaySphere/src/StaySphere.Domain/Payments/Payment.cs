@@ -101,16 +101,23 @@ public sealed class Payment : AggregateRoot
         return true;
     }
 
-    public Result<Refund> RequestRefund(decimal amount, string reason, DateTimeOffset now)
+    /// <param name="reimbursement">
+    /// True when a friend paid their share of a split booking and the organizer gets that part back. Money moves the
+    /// same way as a refund, but the booking is unaffected, so no "refund processed" event is raised.
+    /// </param>
+    public Result<Refund> RequestRefund(decimal amount, string reason, DateTimeOffset now, bool reimbursement = false)
     {
         if (Status is not (PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded))
             return Error.Conflict("payment.not_refundable", "Only successful payments can be refunded.");
         if (amount <= 0 || amount > Amount - RefundedAmount - _refunds.Where(r => r.Status == RefundStatus.Pending).Sum(r => r.Amount))
             return Error.Validation("payment.refund_amount", "Refund amount exceeds the refundable balance.");
-        var refund = new Refund(Id, amount, reason, now);
+        var refund = new Refund(Id, amount, reason, now, reimbursement);
         _refunds.Add(refund);
         return refund;
     }
+
+    /// <summary>The provider rejected the refund: it no longer holds back any of the refundable balance.</summary>
+    public void FailRefund(Guid refundId) => _refunds.Single(r => r.Id == refundId).Fail();
 
     public void CompleteRefund(Guid refundId, string providerRefundId, DateTimeOffset now)
     {
@@ -118,7 +125,7 @@ public sealed class Payment : AggregateRoot
         if (!refund.Complete(providerRefundId, now)) return;
         _transactions.Add(new PaymentTransaction(Id, PaymentTransactionKind.Refund, -refund.Amount, providerRefundId, now));
         Status = RefundedAmount >= Amount ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
-        Raise(new RefundCompletedDomainEvent(Id, ReservationId, PayerId, refund.Amount, Currency));
+        if (!refund.IsReimbursement) Raise(new RefundCompletedDomainEvent(Id, ReservationId, PayerId, refund.Amount, Currency));
     }
 }
 
@@ -153,9 +160,10 @@ public sealed class Refund : Entity
 {
     private Refund() { }
 
-    internal Refund(Guid paymentId, decimal amount, string reason, DateTimeOffset at)
+    internal Refund(Guid paymentId, decimal amount, string reason, DateTimeOffset at, bool isReimbursement = false)
     {
         PaymentId = paymentId;
+        IsReimbursement = isReimbursement;
         Amount = amount;
         Reason = reason;
         RequestedAt = at;
@@ -165,10 +173,17 @@ public sealed class Refund : Entity
     public Guid PaymentId { get; private set; }
     public decimal Amount { get; private set; }
     public string Reason { get; private set; } = default!;
+    /// <summary>A split-payment reimbursement to the organizer rather than a cancellation or goodwill refund.</summary>
+    public bool IsReimbursement { get; private set; }
     public RefundStatus Status { get; private set; }
     public string? ProviderRefundId { get; private set; }
     public DateTimeOffset RequestedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
+
+    internal void Fail()
+    {
+        if (Status == RefundStatus.Pending) Status = RefundStatus.Failed;
+    }
 
     internal bool Complete(string providerRefundId, DateTimeOffset now)
     {

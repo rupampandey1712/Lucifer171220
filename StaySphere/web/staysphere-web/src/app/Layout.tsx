@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Bell, Globe, Heart, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plane, Shield, User, Users } from 'lucide-react';
+import { Bell, Globe, Heart, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plane, Shield, User, Users, Wallet } from 'lucide-react';
 import { Component, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -59,6 +59,7 @@ function UserMenu() {
               <Link to="/trips" className={item} role="menuitem"><Plane className="h-4 w-4" /> Trips</Link>
               <Link to="/favorites" className={item} role="menuitem"><Heart className="h-4 w-4" /> Saved</Link>
               <Link to="/wishlists" className={item} role="menuitem"><Users className="h-4 w-4" /> Group wishlists</Link>
+              <Link to="/split-payments" className={item} role="menuitem"><Wallet className="h-4 w-4" /> Split payments</Link>
               <Link to="/messages" className={item} role="menuitem"><MessageSquare className="h-4 w-4" /> Messages</Link>
               <Link to="/notifications" className={item} role="menuitem"><Bell className="h-4 w-4" /> Notifications {!!unread.data && <span className="ml-auto rounded-full bg-coral-500 px-2 text-xs text-white">{unread.data}</span>}</Link>
               <div className="my-2 border-t border-slate-100" />

@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<IBookingMaintenance, BookingMaintenance>();
         services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<ISplitPaymentService, SplitPaymentService>();
         services.AddScoped<IBookingRequestService, BookingRequestService>();
         services.AddScoped<IPayoutService, PayoutService>();
         services.AddScoped<IPromotionService, PromotionService>();

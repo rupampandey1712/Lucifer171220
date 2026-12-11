@@ -34,6 +34,7 @@ public interface IAppDbContext
     DbSet<Reservation> Reservations { get; }
     DbSet<ReservationNight> ReservationNights { get; }
     DbSet<Payment> Payments { get; }
+    DbSet<SplitPayment> SplitPayments { get; }
     DbSet<LedgerEntry> LedgerEntries { get; }
     DbSet<PayoutAccount> PayoutAccounts { get; }
     DbSet<HostPayout> HostPayouts { get; }

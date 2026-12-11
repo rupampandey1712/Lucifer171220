@@ -8,13 +8,14 @@ using StaySphere.Application.Payments;
 using StaySphere.Contracts;
 using StaySphere.Contracts.Booking;
 using StaySphere.Contracts.Payments;
+using StaySphere.Domain.Common;
 
 namespace StaySphere.Api.Controllers;
 
 [Route("api/v{version:apiVersion}/reservations")]
 [Authorize]
 public sealed class ReservationsController(IReservationService reservations, IPaymentService payments, ITripPlanService tripPlans,
-    IFeatureManager features) : ApiControllerBase
+    ISplitPaymentService splits, IFeatureManager features) : ApiControllerBase
 {
     /// <summary>Day-by-day plan for a confirmed, upcoming stay (generated on first view), with bookable experiences when that feature is on.</summary>
     [HttpGet("{id:guid}/trip-plan")]
@@ -71,6 +72,50 @@ public sealed class ReservationsController(IReservationService reservations, IPa
 
     [HttpGet("{id:guid}/payment")]
     public async Task<ActionResult<PaymentDto>> GetPayment(Guid id, CancellationToken ct) => FromResult(await payments.GetForReservationAsync(id, ct));
+
+    /// <summary>
+    /// Splits the cost of a paid, confirmed booking with friends (by email). Shares are an even split computed server-side;
+    /// the organizer is reimbursed as each friend pays. The booking itself never depends on friends paying.
+    /// </summary>
+    [HttpPost("{id:guid}/split")]
+    [EnableRateLimiting(RateLimitPolicies.Payment)]
+    [ProducesResponseType(typeof(SplitPaymentDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SplitPaymentDto>> Split(Guid id, CreateSplitPaymentRequest request, CancellationToken ct) =>
+        FromResult(await splits.CreateAsync(id, request, ct));
+
+    /// <summary>The organizer's view of the split; 204 when the cost isn't split.</summary>
+    [HttpGet("{id:guid}/split")]
+    [ProducesResponseType(typeof(SplitPaymentDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<SplitPaymentDto>> GetSplit(Guid id, CancellationToken ct)
+    {
+        var result = await splits.GetAsync(id, ct);
+        if (result.IsSuccess && result.Value is null) return NoContent();
+        return FromResult(result.IsSuccess ? Result<SplitPaymentDto>.Ok(result.Value!) : Result<SplitPaymentDto>.Failure(result.Error!));
+    }
+
+    /// <summary>Withdraws an unpaid invitation; the organizer keeps covering that part.</summary>
+    [HttpDelete("{id:guid}/split/shares/{shareId:guid}")]
+    public async Task<ActionResult<SplitPaymentDto>> CancelSplitShare(Guid id, Guid shareId, CancellationToken ct) =>
+        FromResult(await splits.CancelShareAsync(id, shareId, ct));
+}
+
+/// <summary>Shares of split bookings that friends asked the current user to pay.</summary>
+[Route("api/v{version:apiVersion}/split-shares")]
+[Authorize]
+public sealed class SplitSharesController(ISplitPaymentService splits) : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<MySplitShareDto>>> Mine(CancellationToken ct) => Ok(await splits.ListMineAsync(ct));
+
+    /// <summary>Pays a share with a provider token. 402 = declined (try another card); status Processing = awaiting the provider.</summary>
+    [HttpPost("{shareId:guid}/pay")]
+    [EnableRateLimiting(RateLimitPolicies.Payment)]
+    [ProducesResponseType(typeof(MySplitShareDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status402PaymentRequired)]
+    public async Task<ActionResult<MySplitShareDto>> Pay(Guid shareId, PaySplitShareRequest request, CancellationToken ct) =>
+        FromResult(await splits.PayShareAsync(shareId, request, ct));
 }
 
 [Route("api/v{version:apiVersion}/payments")]

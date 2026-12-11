@@ -32,3 +32,7 @@ public sealed record PaymentFailedEvent(Guid PaymentId, Guid ReservationId, Guid
 public sealed record RefundCompletedEvent(Guid PaymentId, Guid ReservationId, Guid PayerId, decimal Amount, string Currency) : IntegrationEvent;
 public sealed record ReviewCreatedEvent(Guid ReviewId, Guid PropertyId, Guid HostId, int Overall) : IntegrationEvent;
 public sealed record MessageSentEvent(Guid ConversationId, Guid MessageId, Guid SenderId, Guid RecipientId) : IntegrationEvent;
+
+public sealed record SplitShareInvitedEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid OrganizerId, string Email, decimal Amount, string Currency) : IntegrationEvent;
+public sealed record SplitSharePaidEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid OrganizerId, Guid PayerId, decimal Amount, string Currency) : IntegrationEvent;
+public sealed record SplitShareRefundedEvent(Guid SplitPaymentId, Guid ShareId, Guid ReservationId, Guid PayerId, decimal Amount, string Currency) : IntegrationEvent;

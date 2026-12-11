@@ -344,6 +344,39 @@ internal sealed class PaymentTransactionConfiguration : IEntityTypeConfiguration
     }
 }
 
+internal sealed class SplitPaymentConfiguration : IEntityTypeConfiguration<SplitPayment>
+{
+    public void Configure(EntityTypeBuilder<SplitPayment> b)
+    {
+        b.ToTable("SplitPayments", "payments", t => t.HasCheckConstraint("CK_SplitPayments_Total", "[Total] > 0"));
+        b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasIndex(x => x.ReservationId).IsUnique(); // one split per booking
+        b.HasOne<Reservation>().WithMany().HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Payment>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasMany(x => x.Shares).WithOne().HasForeignKey(s => s.SplitPaymentId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(x => x.Shares).UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Ignore(x => x.DomainEvents);
+        b.Ignore(x => x.OrganizerAmount);
+    }
+}
+
+internal sealed class SplitShareConfiguration : IEntityTypeConfiguration<SplitShare>
+{
+    public void Configure(EntityTypeBuilder<SplitShare> b)
+    {
+        b.ToTable("SplitShares", "payments", t => t.HasCheckConstraint("CK_SplitShares_Amount", "[Amount] > 0"));
+        b.Property(x => x.Email).HasMaxLength(256);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ProviderPaymentId).HasMaxLength(100);
+        b.Property(x => x.CardLast4).HasMaxLength(4);
+        b.Property(x => x.FailureReason).HasMaxLength(300);
+        b.HasIndex(x => x.Email); // "shares I've been asked to pay"
+        b.HasIndex(x => new { x.Status, x.AttemptStartedAt }).HasFilter("[Status] = 'Processing'");
+        b.HasIndex(x => x.AttemptId).IsUnique().HasFilter("[AttemptId] IS NOT NULL");
+    }
+}
+
 internal sealed class RefundConfiguration : IEntityTypeConfiguration<Refund>
 {
     public void Configure(EntityTypeBuilder<Refund> b)

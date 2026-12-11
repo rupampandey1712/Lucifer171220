@@ -27,7 +27,8 @@ public sealed class PaymentService(
     ICurrentUser currentUser,
     IAuditLogger audit,
     TimeProvider clock,
-    ILogger<PaymentService> logger) : IPaymentService
+    ILogger<PaymentService> logger,
+    ISplitPaymentService splits) : IPaymentService
 {
     private static readonly Error NotFound = Error.NotFound("reservation.not_found", "Reservation not found.");
 
@@ -166,15 +167,40 @@ public sealed class PaymentService(
         var reservation = await db.Reservations.FirstOrDefaultAsync(r => r.Id == reservationId, ct);
         if (reservation is null || reservation.Status != ReservationStatus.RefundPending) return Result.Success();
         var payment = await db.Payments.Include(p => p.Refunds)
-            .FirstOrDefaultAsync(p => p.ReservationId == reservationId && p.Status == PaymentStatus.Succeeded, ct);
+            .FirstOrDefaultAsync(p => p.ReservationId == reservationId &&
+                                      (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded), ct);
         if (payment is null)
         {
             logger.LogWarning("Reservation {ReservationId} is RefundPending but has no successful payment", reservationId);
             return Result.Success();
         }
 
-        var result = await ExecuteRefundAsync(payment, reservation, reservation.RefundAmount, "Reservation cancelled", ct);
-        if (result.IsFailure) return result;
+        var split = await db.SplitPayments.Include(s => s.Shares).FirstOrDefaultAsync(s => s.ReservationId == reservationId, ct);
+        if (split is null)
+        {
+            // Capped at what's left on the payment (an earlier goodwill refund may already have returned part of it).
+            var amount = Math.Min(reservation.RefundAmount, Refundable(payment));
+            var result = await ExecuteRefundAsync(payment, reservation, amount, "Reservation cancelled", ct);
+            if (result.IsFailure) return result;
+            if (amount <= 0) reservation.MarkRefunded(clock.GetUtcNow()); // nothing left to send back
+            await db.SaveChangesAsync(ct);
+            return Result.Success();
+        }
+
+        // Split booking: friends get back their proportional part, the organizer the rest. The host-side ledger sees
+        // one refund of the policy amount, exactly as for an unsplit booking.
+        var friends = await splits.RefundFriendsAsync(split, payment, reservation.RefundAmount, ct);
+        if (friends.IsFailure) return friends.Error!;
+        var organizerPart = Math.Min(reservation.RefundAmount - friends.Value, Refundable(payment));
+        if (organizerPart > 0)
+        {
+            var result = await ExecuteRefundAsync(payment, reservation, organizerPart, "Reservation cancelled", ct, writeLedger: false);
+            if (result.IsFailure) return result;
+        }
+
+        var now = clock.GetUtcNow();
+        reservation.MarkRefunded(now);
+        WriteRefundLedger(reservation, reservation.RefundAmount, now);
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }
@@ -302,6 +328,9 @@ public sealed class PaymentService(
         if (writeLedger) WriteRefundLedger(reservation, amount, now);
         return Result.Success();
     }
+
+    private static decimal Refundable(Payment p) =>
+        p.Amount - p.RefundedAmount - p.Refunds.Where(r => r.Status == RefundStatus.Pending).Sum(r => r.Amount);
 
     private void WriteConfirmationLedger(Reservation r, DateTimeOffset now) => db.LedgerEntries.AddRange(Ledger.ForConfirmation(r, now));
 

@@ -17,7 +17,7 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1734,6 +1734,9 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsReimbursement")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("PaymentId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1761,6 +1764,127 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.ToTable("Refunds", "payments", t =>
                         {
                             t.HasCheckConstraint("CK_Refunds_Amount", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Payments.SplitPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nchar(3)")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("OrganizerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("ReservationId")
+                        .IsUnique();
+
+                    b.ToTable("SplitPayments", "payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SplitPayments_Total", "[Total] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Payments.SplitShare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<Guid?>("AttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AttemptStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CardLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("PayerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProviderPaymentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<bool>("Reimbursed")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SplitPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId")
+                        .IsUnique()
+                        .HasFilter("[AttemptId] IS NOT NULL");
+
+                    b.HasIndex("Email");
+
+                    b.HasIndex("SplitPaymentId");
+
+                    b.HasIndex("Status", "AttemptStartedAt")
+                        .HasFilter("[Status] = 'Processing'");
+
+                    b.ToTable("SplitShares", "payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SplitShares_Amount", "[Amount] > 0");
                         });
                 });
 
@@ -2845,6 +2969,30 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StaySphere.Domain.Payments.SplitPayment", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Payments.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StaySphere.Domain.Booking.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Payments.SplitShare", b =>
+                {
+                    b.HasOne("StaySphere.Domain.Payments.SplitPayment", null)
+                        .WithMany("Shares")
+                        .HasForeignKey("SplitPaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StaySphere.Domain.Reviews.Review", b =>
                 {
                     b.HasOne("StaySphere.Domain.Booking.Reservation", null)
@@ -2926,6 +3074,11 @@ namespace StaySphere.Infrastructure.Persistence.Migrations
                     b.Navigation("Refunds");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("StaySphere.Domain.Payments.SplitPayment", b =>
+                {
+                    b.Navigation("Shares");
                 });
 
             modelBuilder.Entity("StaySphere.Domain.Trust.SupportTicket", b =>

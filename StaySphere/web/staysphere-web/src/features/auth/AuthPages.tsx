@@ -100,6 +100,7 @@ type RegisterForm = z.infer<typeof registerSchema>;
 export function RegisterPage() {
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
 
@@ -109,7 +110,8 @@ export function RegisterPage() {
       const auth = await api<AuthResponse>('/auth/register', { method: 'POST', body: values, retryOnUnauthorized: false });
       setSession(auth);
       toast.success('Account created — check your inbox to verify your email.');
-      navigate('/');
+      const returnTo = params.get('returnTo'); // e.g. a split-payment invitation email
+      navigate(returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/');
     } catch (e) {
       setFormError(applyServerErrors(e, setError));
     }

@@ -11,12 +11,9 @@ import { EmptyState, ErrorState, Modal, PageHeader, PageLoader, Skeleton, Spinne
 import { dateTime, money, pluralize, prettyDate, stayLabel } from '@/lib/format';
 import { toast } from '@/lib/toast';
 
-/** Maps a test card number to the simulator's token — the API never receives card numbers. */
-export function tokenizeTestCard(card: string): string {
-  const digits = card.replace(/\D/g, '');
-  const map: Record<string, string> = { '4242424242424242': 'tok_4242', '4000000000000002': 'tok_0002', '4000000000009995': 'tok_9995', '4000000000000119': 'tok_0119', '4000000000000259': 'tok_0259' };
-  return map[digits] ?? 'tok_invalid';
-}
+export { tokenizeTestCard } from '@/lib/tokenize';
+import { tokenizeTestCard } from '@/lib/tokenize';
+import { SplitCostSection } from '@/features/split/SplitPayments';
 
 function useCountdown(until?: string | null) {
   const [now, setNow] = useState(() => Date.now());
@@ -247,6 +244,7 @@ export function TripDetailPage() {
             </div>
           </div>
           {r.status === 'Confirmed' && r.checkOut >= new Date().toISOString().slice(0, 10) && <TripPlanSection reservationId={r.id} guests={r.guests} />}
+          {['Confirmed', 'Completed', 'RefundPending', 'Refunded'].includes(r.status) && <SplitCostSection reservation={r} />}
         </div>
         <aside><StaySummary r={r} /></aside>
       </div>

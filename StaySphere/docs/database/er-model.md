@@ -107,7 +107,9 @@ transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 |---|---|---|
 | Payments | Id, ReservationId, Amount, Currency, Status, Provider, ProviderPaymentId, IdempotencyKey | UQ(Provider, ProviderPaymentId); UQ(IdempotencyKey) |
 | PaymentTransactions | PaymentId, Kind (Authorize/Capture/Fail/Void), Amount, ProviderRef, RawResponseHash | insert-only |
-| Refunds | Id, PaymentId, Amount, Reason, Status, ProviderRefundId | CK(Amount > 0) |
+| Refunds | Id, PaymentId, Amount, Reason, Status, ProviderRefundId, IsReimbursement | CK(Amount > 0); IsReimbursement = split-payment payback to the organizer |
+| SplitPayments | Id, ReservationId, PaymentId, OrganizerId, Total, Currency, RowVersion | UX(ReservationId): one split per booking; CK(Total > 0) |
+| SplitShares | Id, SplitPaymentId, Email, Amount, Status, PayerId, AttemptId, ProviderPaymentId, Reimbursed, RefundedAmount | IX(Email); UX(AttemptId) filtered; IX(Status, AttemptStartedAt) WHERE Processing |
 | WebhookEvents | Provider, EventId, Type, ReceivedAt, ProcessedAt, PayloadHash | **UQ(Provider, EventId)**, used for replay protection |
 | LedgerEntries | Id, ReservationId, HostId, Account (GuestPayment/PlatformFee/HostEarning/Refund/Adjustment/Payout), Debit, Credit, Currency, OccurredAt, CorrelationId | insert-only; DENY UPDATE/DELETE to app role |
 | HostPayouts | HostId, PeriodStart, PeriodEnd, Amount, Status | |

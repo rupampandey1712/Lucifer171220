@@ -164,3 +164,65 @@ public sealed class FraudEventHandler(IFraudService fraud) :
     public Task HandleAsync(ReservationCancelledEvent e, CancellationToken ct) => fraud.EvaluateUserAsync(e.GuestId, "cancelled", ct);
     public Task HandleAsync(UserRegisteredEvent e, CancellationToken ct) => fraud.EvaluateUserAsync(e.UserId, "registered", ct);
 }
+
+/// <summary>Split-the-cost notifications: invitations (in-app, or by email for people without an account) and payments.</summary>
+public sealed class SplitPaymentNotificationHandler(
+    INotificationService notifications,
+    IAppDbContext db,
+    IEmailSender email,
+    Microsoft.Extensions.Options.IOptions<Identity.AppOptions> options) :
+    IIntegrationEventHandler<SplitShareInvitedEvent>,
+    IIntegrationEventHandler<SplitSharePaidEvent>,
+    IIntegrationEventHandler<SplitShareRefundedEvent>
+{
+    private const string MySharesLink = "/split-payments";
+
+    public async Task HandleAsync(SplitShareInvitedEvent e, CancellationToken ct)
+    {
+        var trip = await TripAsync(e.ReservationId, ct);
+        var organizer = await db.Users.AsNoTracking().Where(u => u.Id == e.OrganizerId).Select(u => u.DisplayName).FirstAsync(ct);
+        var firstName = organizer.Split(' ')[0];
+        var title = $"{firstName} split a trip with you";
+        var body = $"{firstName} booked {trip.Title} ({trip.Dates}) and asked you to pay your share: {Money(e.Amount, e.Currency)}.";
+
+        var normalized = e.Email.ToUpperInvariant();
+        var userId = await db.Users.AsNoTracking().Where(u => u.NormalizedEmail == normalized && u.Status == Domain.Identity.UserStatus.Active)
+            .Select(u => (Guid?)u.Id).FirstOrDefaultAsync(ct);
+        if (userId is not null)
+        {
+            await notifications.NotifyAsync(userId.Value, "split.invited", title, body, MySharesLink, ct, email: true);
+            return;
+        }
+
+        // No account yet: they sign up with this address and the share is waiting for them.
+        var url = $"{options.Value.PublicWebUrl.TrimEnd('/')}/register?returnTo={System.Net.WebUtility.UrlEncode(MySharesLink)}";
+        await email.SendAsync(new EmailMessage(e.Email, title, Identity.EmailTemplates.Layout(title,
+            $"<p>{System.Net.WebUtility.HtmlEncode(body)}</p><p>Create a StaySphere account with this email address to pay securely.</p>",
+            url, "Pay my share")), ct);
+    }
+
+    public async Task HandleAsync(SplitSharePaidEvent e, CancellationToken ct)
+    {
+        var trip = await TripAsync(e.ReservationId, ct);
+        var payer = await db.Users.AsNoTracking().Where(u => u.Id == e.PayerId).Select(u => u.DisplayName).FirstAsync(ct);
+        await notifications.NotifyAsync(e.OrganizerId, "split.paid", $"{payer.Split(' ')[0]} paid their share",
+            $"{Money(e.Amount, e.Currency)} for {trip.Title} is on its way back to your card.", $"/trips/{e.ReservationId}", ct);
+    }
+
+    public async Task HandleAsync(SplitShareRefundedEvent e, CancellationToken ct)
+    {
+        var trip = await TripAsync(e.ReservationId, ct);
+        await notifications.NotifyAsync(e.PayerId, "split.refunded", "Your share was refunded",
+            $"{trip.Title} ({trip.Dates}) was cancelled. We refunded {Money(e.Amount, e.Currency)} to your card.", MySharesLink, ct, email: true);
+    }
+
+    private async Task<(string Title, string Dates)> TripAsync(Guid reservationId, CancellationToken ct)
+    {
+        var r = await db.Reservations.AsNoTracking().Where(x => x.Id == reservationId)
+            .Select(x => new { x.CheckIn, x.CheckOut, Title = db.Properties.Where(p => p.Id == x.PropertyId).Select(p => p.Title).First() })
+            .FirstAsync(ct);
+        return (r.Title, $"{r.CheckIn:d MMM} – {r.CheckOut:d MMM yyyy}");
+    }
+
+    private static string Money(decimal amount, string currency) => string.Create(CultureInfo.InvariantCulture, $"{currency} {amount:N2}");
+}

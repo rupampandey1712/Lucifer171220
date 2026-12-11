@@ -370,3 +370,22 @@ public sealed class UpdateTourSceneRequestValidator : AbstractValidator<UpdateTo
         });
     }
 }
+
+public sealed class PaySplitShareRequestValidator : AbstractValidator<PaySplitShareRequest>
+{
+    public PaySplitShareRequestValidator()
+    {
+        RuleFor(x => x.PaymentMethodToken).NotEmpty().MaximumLength(100).Matches("^tok_[A-Za-z0-9_]+$")
+            .WithMessage("Provide a payment token (e.g. tok_4242), never a card number.");
+    }
+}
+
+public sealed class CreateSplitPaymentRequestValidator : AbstractValidator<CreateSplitPaymentRequest>
+{
+    public CreateSplitPaymentRequestValidator()
+    {
+        RuleFor(x => x.Emails).NotNull().Must(e => e.Count is >= 1 and <= Domain.Payments.SplitPayment.MaxInvitees)
+            .WithMessage($"Invite between 1 and {Domain.Payments.SplitPayment.MaxInvitees} friends.");
+        RuleForEach(x => x.Emails).NotEmpty().MaximumLength(256).EmailAddress();
+    }
+}

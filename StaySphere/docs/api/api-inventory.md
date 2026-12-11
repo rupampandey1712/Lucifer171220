@@ -88,6 +88,10 @@ The **RL** column gives the rate-limit policy.
 | GET | /properties/{id}/tour/scenes/{sceneId}/full, …/thumb | Anon (drafts: host/admin), RL `anon` | Tour image served same-origin (the viewer fetches it; cross-origin storage would need CORS and a looser CSP); `Cache-Control: immutable` |
 | DELETE | /properties/{id}/tour/scenes/{sceneId} | Host | Also removes doorways that led to it |
 | PUT | /properties/{id}/tour/order `{sceneIds}` | Host | |
+| POST, GET | /reservations/{id}/split | Organizer (guest) | Split a paid, confirmed trip with friends by email / view it (204 if not split) |
+| DELETE | /reservations/{id}/split/shares/{shareId} | Organizer | Withdraw an unpaid invitation |
+| GET | /split-shares | User | Shares sent to your account's email |
+| POST | /split-shares/{shareId}/pay | Invited friend | Pay a share with a provider token; 402 declined, `Processing` = awaiting provider |
 | GET/POST | /wishlists | User | Your group wishlists / create one |
 | GET/PUT/DELETE | /wishlists/{id} | Member (rename/delete: owner) | 404 for non-members |
 | POST, DELETE | /wishlists/{id}/items, /wishlists/{id}/items/{propertyId} | Member (remove: owner or adder) | Adding counts as a 👍 |
