@@ -9,7 +9,7 @@ test('home page renders search and destinations', async ({ page }) => {
 
 test('search shows results with filters and map', async ({ page }) => {
   await page.goto('/search?location=Lisbon');
-  await expect(page.getByText(/\d+ stays in Lisbon/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /\d+ stays in Lisbon/ })).toBeVisible();
   await expect(page.locator('article').first()).toBeVisible();
 });
 
