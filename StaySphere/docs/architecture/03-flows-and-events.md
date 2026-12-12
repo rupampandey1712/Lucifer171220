@@ -234,7 +234,7 @@ property. Commands that need a single consumer (image processing, emails) use de
 | PaymentFailed | Payments | ✅ | ✅ | | | ✅ repeated failures | Booking fails |
 | RefundCompleted | Payments | ✅ | ✅ | | ✅ | | Booking → Refunded |
 | ReviewCreated | Reviews | ✅ host | ✅ | ✅ rating | | ✅ spam heuristics | |
-| MessageSent | Engagement | ✅ email if offline >5 min | | | | (screened synchronously before saving: masking + off-platform payment) | |
+| MessageSent | Engagement | ✅ push (high urgency) + email if offline >5 min | | | | (screened synchronously before saving: masking + off-platform payment) | |
 | FraudAlertRaised | Trust | ✅ admins | ✅ | | | | |
 | UserSuspended | Identity | ✅ | ✅ | ✅ hide listings | | | sessions revoked |
 

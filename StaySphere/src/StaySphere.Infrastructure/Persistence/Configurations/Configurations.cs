@@ -542,6 +542,22 @@ internal sealed class MessageTranslationConfiguration : IEntityTypeConfiguration
     }
 }
 
+internal sealed class PushSubscriptionConfiguration : IEntityTypeConfiguration<PushSubscription>
+{
+    public void Configure(EntityTypeBuilder<PushSubscription> b)
+    {
+        b.ToTable("PushSubscriptions", "engagement");
+        b.Property(x => x.Endpoint).HasMaxLength(Application.Engagement.PushRules.MaxEndpointLength);
+        b.Property(x => x.EndpointHash).HasMaxLength(64);
+        b.Property(x => x.P256dh).HasMaxLength(100);
+        b.Property(x => x.Auth).HasMaxLength(40);
+        b.Property(x => x.Device).HasMaxLength(Application.Engagement.PushRules.MaxDeviceLength);
+        b.HasIndex(x => x.EndpointHash).IsUnique();
+        b.HasIndex(x => x.UserId);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> b)

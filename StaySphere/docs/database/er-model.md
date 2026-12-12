@@ -135,6 +135,7 @@ transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 | Conversations / Participants / Messages | Messages IX(ConversationId, SentAt DESC); Participants.LastReadMessageId for read receipts; Messages.Safety flags (1 contact masked, 2 off-platform payment) with a filtered IX(SenderId, SentAt) WHERE Safety <> 0; Messages.Language (detected, nullable) |
 | MessageTranslations | PK(MessageId, Language), SourceLanguage, Text (screened), Safety, Engine, RequestedById, CreatedAt; FK → Messages (cascade); IX(RequestedById, CreatedAt) for the daily cap |
 | Notifications | IX(UserId, IsRead, CreatedAt DESC) |
+| PushSubscriptions | Endpoint (push service URL, allow-listed hosts only), EndpointHash (SHA-256 hex), P256dh, Auth (browser keys, base64url), Device label, CreatedAt, UpdatedAt, LastSuccessAt, ConsecutiveFailures. **UX(EndpointHash)** (one row per browser); IX(UserId); FK → Users (cascade); deleted on account deletion, 404/410 from the push service, or 5 failures in a row |
 | SupportTickets | Status (Open/InProgress/WaitingForUser/Resolved/Closed), Priority, Category, AssigneeId |
 | Reports | TargetType, TargetId, Reason, Status |
 | FraudChecks / RiskSignals | RuleCode, Score, Subject (User/Reservation/Conversation/Property), Decision, Outcome (Pending/Confirmed/Dismissed), ResolvedById, ResolvedAt, ResolutionNote. IX(Acknowledged, Score, CreatedAt) for the review queue; IX(UserId, RuleCode, CreatedAt) |

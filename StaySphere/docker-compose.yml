@@ -8,6 +8,9 @@ x-backend-env: &backend-env
   ConnectionStrings__Redis: redis:6379
   Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
   Quotes__SigningKey: ${QUOTE_SIGNING_KEY:-dev-only-quote-key-change-me-0123456789abcdef}
+  # Dev-only VAPID key pair for browser push; generate your own for any real deployment (see README → Installable app).
+  Push__PublicKey: ${VAPID_PUBLIC_KEY:-BP7sUUEeBT6tz9cOJm-YN4IxDQarSxV8A-zyIXuVS_knVmfNRa-YYAF5BkDy84ulVU_TUBuRgQqgZzhO2HbXayE}
+  Push__PrivateKey: ${VAPID_PRIVATE_KEY:-yDcH9_eBonN_lqFEIDaQixDS5GU7sRqqQzknfP99wDg}
   Secrets__EncryptionKey: ${SECRETS_ENCRYPTION_KEY:-dev-only-secrets-key-change-me-0123456789abcdef}
   Payments__Fake__WebhookSecret: ${PAYMENT_WEBHOOK_SECRET:-dev-only-webhook-secret}
   Payments__Fake__WebhookUrl: http://api:8080/api/v1/payments/webhook/fake

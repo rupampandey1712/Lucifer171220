@@ -98,3 +98,5 @@ export type ArrivalGuideRequest = S['Properties.ArrivalGuideRequest'];
 export type ListingDraft = S['Properties.ListingDraftDto'];
 export type CalendarSync = S['Properties.CalendarSyncDto'];
 export type CalendarImport = S['Properties.CalendarImportDto'];
+export type PushConfig = S['Engagement.PushConfigDto'];
+export type SavePushSubscriptionRequest = S['Engagement.SavePushSubscriptionRequest'];

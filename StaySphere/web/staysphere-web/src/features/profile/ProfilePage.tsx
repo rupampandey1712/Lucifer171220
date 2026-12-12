@@ -11,6 +11,7 @@ import { useTranslationOptions } from '@/features/messages/translation';
 import { prettyDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { ConsentSettings } from './ConsentSettings';
+import { DeviceSettings } from '@/pwa/PwaUi';
 
 export function ProfilePage() {
   const user = useAuthStore((s) => s.user)!;
@@ -69,6 +70,7 @@ export function ProfilePage() {
           <div><button className="btn-secondary" disabled={changePassword.isPending}>Change password</button></div>
         </form>
       </section>
+      <DeviceSettings />
       <section className="card p-6">
         <h2 className="mb-2 text-lg font-semibold">Privacy</h2>
         <p className="mb-4 text-sm text-slate-600">Download a copy of your personal data, or permanently delete your account. Reviews and messages are anonymised.</p>

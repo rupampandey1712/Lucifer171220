@@ -101,6 +101,7 @@ public sealed class ProfileService(
         var now = clock.GetUtcNow();
         await db.RefreshTokens.Where(t => t.UserId == id && t.RevokedAt == null).ForEachAsync(t => t.Revoke(now), ct);
         await db.Favorites.Where(f => f.UserId == id).ExecuteDeleteAsync(ct);
+        await db.PushSubscriptions.Where(s => s.UserId == id).ExecuteDeleteAsync(ct);
         await db.Properties.Where(p => p.HostId == id && p.DeletedAt == null).ForEachAsync(p => p.SoftDelete(now), ct);
         audit.Record("user.deleted", nameof(User), id.ToString());
         await db.SaveChangesAsync(ct);

@@ -1,4 +1,4 @@
-import { api, ApiError, toQuery } from './client';
+import { api, ApiError, refreshSessionOutcome, toQuery } from './client';
 import { useAuthStore } from '@/lib/auth-store';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -42,6 +42,21 @@ describe('api client', () => {
     expect(result.value).toBe(42);
     expect(spy.mock.calls[1][0]).toBe('/api/v1/auth/refresh');
     expect(useAuthStore.getState().accessToken).toBe('fresh');
+  });
+
+  it('tells a lost connection apart from an ended session when refreshing', async () => {
+    await new Promise((r) => setTimeout(r, 0)); // let the previous test's single-flight refresh settle
+    useAuthStore.setState({ user: { id: 'u1' } as never, accessToken: null });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await refreshSessionOutcome()).toBe('unreachable');
+    await new Promise((r) => setTimeout(r, 0));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json(502, {}));
+    expect(await refreshSessionOutcome()).toBe('unreachable');
+    expect(useAuthStore.getState().user).not.toBeNull(); // still the offline session
+    await new Promise((r) => setTimeout(r, 0));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json(401, {}));
+    expect(await refreshSessionOutcome()).toBe('signed-out');
+    expect(useAuthStore.getState().user).toBeNull();
   });
 
   it('reports network failures with a friendly message', async () => {

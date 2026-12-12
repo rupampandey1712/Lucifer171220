@@ -58,6 +58,7 @@ public interface IAppDbContext
     DbSet<Domain.Hosting.CleaningSettings> CleaningSettings { get; }
     DbSet<Domain.Hosting.Turnover> Turnovers { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<SupportTicket> SupportTickets { get; }
     DbSet<Report> Reports { get; }
     DbSet<FraudCheck> FraudChecks { get; }

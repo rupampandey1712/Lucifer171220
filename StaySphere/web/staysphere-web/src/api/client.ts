@@ -18,31 +18,36 @@ export class ApiError extends Error {
 }
 
 const BASE = '/api/v1';
-let refreshing: Promise<boolean> | null = null;
+/** ok: signed in again; signed-out: the session has ended; unreachable: no answer (offline, or the server is down). */
+export type RefreshOutcome = 'ok' | 'signed-out' | 'unreachable';
+let refreshing: Promise<RefreshOutcome> | null = null;
 
 /** Single-flight silent refresh using the HttpOnly cookie; concurrent 401s share one refresh call. */
-export function refreshSession(): Promise<boolean> {
-  refreshing ??= (async () => {
+export function refreshSessionOutcome(): Promise<RefreshOutcome> {
+  refreshing ??= (async (): Promise<RefreshOutcome> => {
     try {
       const res = await fetch(`${BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'X-Requested-With': 'staysphere' },
       });
+      if (res.status >= 500) return 'unreachable';
       if (!res.ok) {
         useAuthStore.getState().clear();
-        return false;
+        return 'signed-out';
       }
       useAuthStore.getState().setSession((await res.json()) as AuthResponse);
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'unreachable';
     } finally {
       setTimeout(() => (refreshing = null), 0);
     }
   })();
   return refreshing;
 }
+
+export const refreshSession = (): Promise<boolean> => refreshSessionOutcome().then((outcome) => outcome === 'ok');
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;

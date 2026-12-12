@@ -13,6 +13,11 @@
 - Auth keeps the access token **in memory** only. A silent refresh on load calls
   `/auth/refresh` with the HttpOnly cookie. A single-flight refresh runs on 401. The UI hides
   actions by role, but the backend is the enforcement point.
+- PWA: web app manifest + icons; a service worker (`src/pwa/sw.ts`, built to `/sw.js` by the `staysphere-pwa` Vite
+  plugin, production builds only). It precaches the app shell and route chunks, keeps photos cache-first, and serves an
+  allow-list of API GETs network-first with an offline copy (routing in `src/pwa/sw-routes.ts`). Updates wait for the
+  person to click **Reload**. Web Push opt-in lives under Account → This device. Offline, the app opens as the last
+  signed-in person (profile from `localStorage`, no token) and refreshes the session when the connection returns.
 - Branding: name "StaySphere", an original logo, teal/coral palette, and the Inter font. No
   Airbnb assets, iconography or copy.
 

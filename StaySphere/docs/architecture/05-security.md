@@ -96,3 +96,19 @@ that the `/media` static-file middleware never serves. They are downloaded only 
 returns `Cache-Control: private, no-store` with a sandboxing CSP. Images are decoded and re-encoded (metadata stripped);
 PDFs must start with `%PDF-` and may not contain scripts, auto-actions, launch actions or embedded files. File names are
 reduced to safe characters, and both kinds go through the malware-scanner port.
+
+## Push notifications and offline data
+- **Push endpoints (SSRF).** The API POSTs to the URL in each browser's push subscription. Subscriptions are only
+  accepted for `https` URLs on the default port, without credentials, at a known push service (`Push:AllowedHosts`,
+  where `*.` means subdomains only). The host is checked again at send time, and the HTTP client never follows redirects.
+- **Payloads** are encrypted to the browser's keys (RFC 8291 aes128gcm), so the push service can't read them. They are
+  capped at 120 title and 600 body characters. The service worker opens only in-app links (`/…`) from a notification.
+- **Renewal without a token.** `POST /push/renew` is anonymous because the service worker has no access token.
+  Knowing the old endpoint (an unguessable capability URL) is the proof of ownership, and the call is rate limited.
+- **Shared devices.** Logging out deletes the subscription on the server and unsubscribes the browser. A session that
+  ends unsubscribes the browser, so the next push gets 410 and the server deletes the row. Re-subscribing on a device
+  moves it to the account now signed in. Suspended and deleted users' devices are dropped.
+- **Offline cache.** The service worker saves only an allow-listed set of signed-in GETs (trips, trip plans,
+  conversations, saved-listing ids) and never a `no-store` response such as an arrival guide (door codes), attachment,
+  private link or calendar feed. That cache, and the offline profile in `localStorage` (no token), are removed on
+  logout, when the session ends (refresh 401) and when another account signs in. The access token is still memory-only.

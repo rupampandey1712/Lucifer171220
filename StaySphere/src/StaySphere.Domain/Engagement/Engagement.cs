@@ -181,3 +181,44 @@ public sealed class Notification : Entity
 }
 
 public sealed record MessageSentDomainEvent(Guid ConversationId, Guid MessageId, Guid SenderId, Guid RecipientId) : IDomainEvent;
+
+/// <summary>
+/// A browser's Web Push subscription (RFC 8030). The endpoint is a capability URL at the browser's push service;
+/// P256dh/Auth are the keys payloads are encrypted to (RFC 8291). One device = one endpoint; the latest user to
+/// subscribe on that device owns it.
+/// </summary>
+public sealed class PushSubscription : Entity
+{
+    public const int MaxPerUser = 10;
+    public const int MaxFailures = 5;
+
+    private PushSubscription() { }
+
+    public Guid UserId { get; private set; }
+    public string Endpoint { get; private set; } = default!;
+    /// <summary>SHA-256 of the endpoint (hex), for a short unique index.</summary>
+    public string EndpointHash { get; private set; } = default!;
+    public string P256dh { get; private set; } = default!;
+    public string Auth { get; private set; } = default!;
+    public string? Device { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public DateTimeOffset? LastSuccessAt { get; private set; }
+    public int ConsecutiveFailures { get; private set; }
+
+    public static PushSubscription Create(Guid userId, string endpoint, string endpointHash, string p256dh, string auth, string? device, DateTimeOffset now) =>
+        new() { UserId = userId, Endpoint = endpoint, EndpointHash = endpointHash, P256dh = p256dh, Auth = auth, Device = device, CreatedAt = now, UpdatedAt = now };
+
+    /// <summary>The same browser subscribed again (new keys, or another user signed in on this device).</summary>
+    public void Refresh(Guid userId, string p256dh, string auth, string? device, DateTimeOffset now) =>
+        (UserId, P256dh, Auth, Device, UpdatedAt, ConsecutiveFailures) = (userId, p256dh, auth, device ?? Device, now, 0);
+
+    /// <summary>The push service rotated the subscription (pushsubscriptionchange).</summary>
+    public void Replace(string endpoint, string endpointHash, string p256dh, string auth, DateTimeOffset now) =>
+        (Endpoint, EndpointHash, P256dh, Auth, UpdatedAt, ConsecutiveFailures) = (endpoint, endpointHash, p256dh, auth, now, 0);
+
+    public void Delivered(DateTimeOffset now) => (LastSuccessAt, ConsecutiveFailures) = (now, 0);
+
+    /// <returns>True when the subscription has failed too often in a row and should be dropped.</returns>
+    public bool Failed() => ++ConsecutiveFailures >= MaxFailures;
+}

@@ -24,12 +24,14 @@ public static class DependencyInjection
     {
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.Section));
         services.Configure<AiOptions>(configuration.GetSection(AiOptions.Section));
+        services.Configure<PushOptions>(configuration.GetSection(PushOptions.Section));
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>(includeInternalTypes: true);
         services.AddSingleton(TimeProvider.System);
 
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<IPushService, PushService>();
         services.AddScoped<IPropertyService, PropertyService>();
         services.AddScoped<ISeoService, SeoService>();
         services.AddScoped<IDemoImageService, DemoImageService>();

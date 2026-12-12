@@ -61,3 +61,17 @@ public sealed record CreatePriceAlertRequest(Guid PropertyId, DateOnly CheckIn, 
 public sealed record PriceAlertDto(Guid Id, Guid PropertyId, string PropertyTitle, string? PropertyImageUrl, string City, DateOnly CheckIn,
     DateOnly CheckOut, int Guests, string Currency, decimal BaselineTotal, decimal CurrentTotal, decimal LowestTotal, decimal? TargetTotal,
     bool Available, string Status, DateTimeOffset LastCheckedAt, DateTimeOffset CreatedAt);
+
+/// <summary>Web Push settings for the browser: the VAPID public key (base64url) to subscribe with.</summary>
+public sealed record PushConfigDto(bool Enabled, string? PublicKey);
+
+/// <summary>A browser's PushSubscription (endpoint + keys.p256dh + keys.auth, base64url). Device is a label such as "Chrome on Android".</summary>
+public sealed record SavePushSubscriptionRequest(string Endpoint, string P256dh, string Auth, string? Device);
+
+public sealed record RemovePushSubscriptionRequest(string Endpoint);
+
+/// <summary>Sent by the service worker when the push service replaces a subscription; the old endpoint proves ownership.</summary>
+public sealed record RenewPushSubscriptionRequest(string OldEndpoint, string Endpoint, string P256dh, string Auth);
+
+/// <summary>What a push message carries to the service worker (encrypted end to end).</summary>
+public sealed record PushPayload(Guid? Id, string Type, string Title, string Body, string? Link);

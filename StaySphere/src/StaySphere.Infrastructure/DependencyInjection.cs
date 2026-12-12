@@ -98,6 +98,14 @@ public static class DependencyInjection
         else
             services.AddSingleton<IEmailSender, LoggingEmailSender>();
 
+        // Browser push (Web Push + VAPID). Redirects are never followed: only the allowlisted push service is contacted.
+        services.AddSingleton<Push.VapidSigner>();
+        services.AddSingleton<Push.ChannelPushQueue>();
+        services.AddSingleton<Application.Engagement.IPushQueue>(sp => sp.GetRequiredService<Push.ChannelPushQueue>());
+        services.AddHostedService<Push.PushDeliveryWorker>();
+        services.AddHttpClient<Application.Engagement.IPushSender, Push.WebPushSender>(c => c.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+
         // Payments — adapter chosen here; Stripe/Adyen adapters would register under the same port.
         services.AddHttpClient("fake-payments-webhook", c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IPaymentProvider, LocalFakePaymentProvider>();

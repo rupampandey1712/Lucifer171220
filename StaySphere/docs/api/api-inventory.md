@@ -169,6 +169,10 @@ The **RL** column gives the rate-limit policy.
 | POST | /conversations/{id}/read | Participant |
 | POST | /conversations/{id}/report | Participant |
 | GET | /notifications, POST /notifications/read-all | User |
+| GET | /push → `{enabled, publicKey}` | Anon, cached 5 min | VAPID public key browsers subscribe with; `enabled: false` when no keys are configured |
+| PUT | /me/push-subscriptions `{endpoint, p256dh, auth, device?}` | User | Turn on push for this browser (upsert by endpoint; the latest account on a device owns it; max 10 devices, oldest dropped). 422 endpoint not https / not a known push service / bad keys, 503 push not configured |
+| DELETE | /me/push-subscriptions `{endpoint}` | User | Turn off push for this browser (own subscriptions only) |
+| POST | /push/renew `{oldEndpoint, endpoint, p256dh, auth}` | Anon (old endpoint = proof), RL `anonymous` | Service worker's `pushsubscriptionchange`; 404 unknown old endpoint, 422 invalid new one |
 
 SignalR hubs: `/hubs/chat` (SendMessage, Typing, MarkRead; server → ReceiveMessage, Typing,
 Presence, ReadReceipt) and `/hubs/notifications`. Both authenticate with an access token in the

@@ -401,6 +401,7 @@ public sealed class NotificationService(
     IRealtimeNotifier realtime,
     IEmailSender emailSender,
     IPresenceTracker presence,
+    IPushQueue push,
     TimeProvider clock,
     Microsoft.Extensions.Options.IOptions<Identity.AppOptions> options,
     ILogger<NotificationService> logger) : INotificationService
@@ -450,8 +451,12 @@ public sealed class NotificationService(
             logger.LogWarning(ex, "Realtime notification push failed");
         }
 
+        // Not in the app right now: reach their devices with a browser push (if they turned it on).
+        var online = presence.IsOnline(userId);
+        if (!online) push.TryEnqueue(new PushRequest(userId, new PushPayload(notification.Id, type, title, body, link), Urgent: type == "message"));
+
         // Email when explicitly requested (booking lifecycle) or when the user is offline and would miss the push.
-        if (!email && presence.IsOnline(userId)) return;
+        if (!email && online) return;
         if (!email && type != "message") return;
         var to = await db.Users.Where(u => u.Id == userId && u.Status == Domain.Identity.UserStatus.Active).Select(u => u.Email).FirstOrDefaultAsync(ct);
         if (to is null) return;

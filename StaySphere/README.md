@@ -242,6 +242,39 @@ or 12 months, for all listings or just one. Amounts are shown in the host's pref
 Views and price checks are counted once per visitor (user, or a hashed IP) per listing per day. The host's own visits
 don't count. They are stored as daily counters in `catalog.ListingDailyStats`, with no visitor data kept.
 
+## Installable app, offline trips & push notifications
+
+StaySphere is a Progressive Web App. In Chrome, Edge or Android, use **Account menu → Install app** (or the browser's
+install icon). On iPhone/iPad, use Safari's **Share → Add to Home Screen**; the menu shows these steps. The installed app
+opens in its own window and has shortcuts to Search, Trips and Messages.
+
+- **Offline:** a service worker (`src/pwa/sw.ts`, built to `/sw.js`) caches the app shell, so the app opens without a
+  connection. Trips, trip plans, conversations and listings you've opened are saved on the device and shown when
+  offline. A banner says you're offline; booking, paying and sending need a connection. Anything the API marks
+  `no-store` is never saved, including door codes, cleaner links and attachments. Saved trips and messages are deleted
+  on logout, when the session ends and when you switch accounts. **Account → This device → Remove saved data** clears
+  them by hand. Opening the app offline signs you in as the last person on that device (their profile only, never a
+  token) until the connection is back.
+- **Updates:** a new version downloads in the background and a **Reload** banner appears. Nothing reloads by itself.
+- **Push notifications:** **Account → This device → Turn on notifications.** These are standard Web Push messages:
+  encrypted end to end (RFC 8291), signed with VAPID (RFC 8292), and implemented in .NET with no push library. They go
+  to devices when you're not in the app: new messages (high urgency), booking updates, cleaning reports and the rest
+  of your notifications. Logging out turns them off on that device. The server only sends to known browser push
+  services (FCM, Mozilla, Apple, Windows; set by `Push:AllowedHosts`), so a forged subscription can't make it call other
+  URLs. Redirects are never followed. A device is forgotten once its push service reports it gone, or after 5 failures
+  in a row.
+- **Keys:** `docker compose` ships a dev-only VAPID key pair. Push is off when `Push:PublicKey`/`Push:PrivateKey` are
+  empty. Generate your own pair for any real deployment, for example:
+  ```bash
+  openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
+  openssl ec -in vapid.pem -outform DER | tail -c 65 | base64 | tr '/+' '_-' | tr -d '=\n'   # Push__PublicKey
+  openssl ec -in vapid.pem -outform DER | head -c 39 | tail -c 32 | base64 | tr '/+' '_-' | tr -d '=\n'  # Push__PrivateKey
+  ```
+  Set `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` for compose, or `Push__PublicKey`/`Push__PrivateKey` and `Push__Subject`
+  (a `mailto:` or `https:` contact) elsewhere. Changing the keys means devices have to turn notifications on again.
+- The dev server (`npm run dev`) runs without a service worker. Use `npm run build && npx vite preview` or Docker to try
+  the PWA.
+
 ## Cleaning & turnovers
 
 **Host → Cleaning** (`/host/cleaning`) plans a turnover for every checkout, from StaySphere bookings and from stays

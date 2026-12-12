@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Bell, BellRing, Globe, Heart, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plane, Shield, User, Users, Wallet } from 'lucide-react';
+import { Bell, BellRing, Download, Globe, Heart, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plane, Shield, User, Users, Wallet } from 'lucide-react';
 import { Component, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +9,8 @@ import { hasRole, useAuthStore } from '@/lib/auth-store';
 import { useFeatureFlags } from '@/lib/hooks';
 import { useRealtime } from '@/lib/realtime';
 import { PageLoader, Toaster } from '@/components/ui';
+import { ConnectionBanner, useCanInstall, useInstall } from '@/pwa/PwaUi';
+import { disablePush } from '@/pwa/push';
 
 export function Logo() {
   return (
@@ -34,7 +36,12 @@ function UserMenu() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  const canInstall = useCanInstall();
+  const { install, help } = useInstall();
+
   const logout = async () => {
+    // Stop this device's notifications while the session can still tell the server; saved data is cleared on sign-out.
+    await disablePush().catch(() => undefined);
     await api('/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'staysphere' } }).catch(() => undefined);
     clear();
     qc.clear();
@@ -51,6 +58,7 @@ function UserMenu() {
           : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700 text-sm font-semibold text-white">{user ? user.displayName[0] : <User className="h-4 w-4" />}</span>}
         {!!unread.data && <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral-500 px-1 text-xs font-bold text-white">{unread.data}</span>}
       </button>
+      {help}
       {open && (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl" onClick={() => setOpen(false)}>
           {user ? (
@@ -69,6 +77,7 @@ function UserMenu() {
               {hasRole(user, 'Admin') && <Link to="/admin" className={item} role="menuitem"><Shield className="h-4 w-4" /> Admin console</Link>}
               <Link to="/support" className={item} role="menuitem"><LifeBuoy className="h-4 w-4" /> Help & support</Link>
               <Link to="/profile" className={item} role="menuitem"><User className="h-4 w-4" /> Account</Link>
+              {canInstall && <button onClick={install} className={clsx(item, 'w-full')} role="menuitem"><Download className="h-4 w-4" /> Install app</button>}
               <button onClick={logout} className={clsx(item, 'w-full')} role="menuitem"><LogOut className="h-4 w-4" /> Log out</button>
             </>
           ) : (
@@ -78,6 +87,7 @@ function UserMenu() {
               <div className="my-2 border-t border-slate-100" />
               <Link to="/become-a-host" className={item} role="menuitem">Host your home</Link>
               <Link to="/support" className={item} role="menuitem">Help centre</Link>
+              {canInstall && <button onClick={install} className={clsx(item, 'w-full')} role="menuitem"><Download className="h-4 w-4" /> Install app</button>}
             </>
           )}
         </div>
@@ -91,6 +101,7 @@ export function Navbar() {
   const flags = useFeatureFlags();
   return (
     <header className="sticky top-0 z-[500] border-b border-slate-200 bg-white/95 backdrop-blur">
+      <ConnectionBanner />
       <div className="container-page flex h-18 items-center justify-between gap-4 py-3">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
