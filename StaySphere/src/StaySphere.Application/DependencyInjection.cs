@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IFraudService, FraudService>();
 
         services.AddScoped<AssistantToolbox>();
+        services.AddSingleton(sp => new AiCircuitBreaker(sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<IAssistantEngine, RuleBasedAssistantEngine>();
 

@@ -16,6 +16,8 @@ namespace StaySphere.Infrastructure.Ai;
 /// </summary>
 public static class AiChatClients
 {
+    public const string ProviderKey = "ai-provider";
+
     public static IChatClient Create(AiProviderSettings ai, int timeoutSeconds) => ai.Provider switch
     {
         // Official Google Gen AI SDK; it implements Microsoft.Extensions.AI natively (function calling included).

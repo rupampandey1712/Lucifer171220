@@ -44,9 +44,9 @@ var otel = builder.Services.AddOpenTelemetry()
     .ConfigureResource(r => r.AddService("staysphere-api"))
     .WithTracing(t => t.AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"))
         .AddHttpClientInstrumentation()
-        .AddSource("Azure.*", "StaySphere"))
+        .AddSource("Azure.*", "StaySphere", StaySphere.Application.Ai.AgentTelemetry.SourceName, "Experimental.Microsoft.Agents.AI*"))
     .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentationIfAvailable()
-        .AddMeter("StaySphere", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Server.Kestrel", "System.Net.Http"));
+        .AddMeter("StaySphere", StaySphere.Application.Ai.AgentTelemetry.SourceName, "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Server.Kestrel", "System.Net.Http"));
 if (!string.IsNullOrWhiteSpace(config["OTEL_EXPORTER_OTLP_ENDPOINT"]))
     otel.UseOtlpExporter();
 
@@ -62,6 +62,8 @@ builder.Services.AddControllers(o => o.Filters.Add<ValidationFilter>())
     {
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+        // Malformed JSON gets a generic message, not the parser's (which names internal types and byte offsets).
+        o.AllowInputFormatterExceptionMessages = false;
     });
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.ApiBehaviorOptions>(o => o.SuppressModelStateInvalidFilter = false);
 builder.Services.AddProblemDetails();
@@ -107,6 +109,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
             var token = ctx.Request.Query["access_token"];
             if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs")) ctx.Token = token;
             return Task.CompletedTask;
+        },
+        // A signature check alone would keep a token working after a password reset, suspension or account deletion.
+        OnTokenValidated = async ctx =>
+        {
+            var principal = ctx.Principal!;
+            var validator = ctx.HttpContext.RequestServices.GetRequiredService<StaySphere.Infrastructure.Identity.SecurityStampValidator>();
+            if (!Guid.TryParse(principal.FindFirst("sub")?.Value, out var userId)
+                || !await validator.IsCurrentAsync(userId, principal.FindFirst("sstamp")?.Value, ctx.HttpContext.RequestAborted))
+                ctx.Fail("The session is no longer valid.");
         },
     };
 });

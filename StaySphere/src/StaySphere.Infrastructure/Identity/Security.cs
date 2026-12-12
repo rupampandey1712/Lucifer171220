@@ -4,11 +4,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using StaySphere.Application.Abstractions;
 using StaySphere.Application.Common;
 using StaySphere.Domain.Identity;
+using StaySphere.Infrastructure.Persistence;
 using IPasswordHasher = StaySphere.Application.Abstractions.IPasswordHasher;
 
 namespace StaySphere.Infrastructure.Identity;
@@ -21,6 +24,29 @@ public sealed class JwtOptions
     /// <summary>HMAC signing key (≥ 32 bytes). Comes from user-secrets/env locally and Key Vault in Azure.</summary>
     public string SigningKey { get; set; } = string.Empty;
     public int AccessTokenMinutes { get; set; } = 15;
+}
+
+/// <summary>
+/// Access tokens carry the user's security stamp. It changes when the password changes, the account is suspended or the
+/// account is deleted; a token with an old stamp, or for an account that isn't active, stops working within
+/// <see cref="CacheFor"/> instead of living on until it expires.
+/// </summary>
+public sealed class SecurityStampValidator(AppDbContext db, IMemoryCache cache)
+{
+    public static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(15);
+
+    public async Task<bool> IsCurrentAsync(Guid userId, string? stamp, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(stamp)) return false;
+        // Keyed by stamp too, so a fresh token (new stamp after a password change) is never judged by a cached old one.
+        return await cache.GetOrCreateAsync($"sstamp:{userId}:{stamp}", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheFor;
+            var current = await db.Users.AsNoTracking().Where(u => u.Id == userId && u.Status == UserStatus.Active)
+                .Select(u => u.SecurityStamp).FirstOrDefaultAsync(ct);
+            return current is not null && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(current), Encoding.UTF8.GetBytes(stamp));
+        });
+    }
 }
 
 public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock) : IJwtTokenService

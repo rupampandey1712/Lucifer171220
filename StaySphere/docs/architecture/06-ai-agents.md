@@ -17,29 +17,18 @@ See [ADR-007](../adr/ADR-007-agent-architecture.md).
 
 ```mermaid
 flowchart TB
-    UI[Floating assistant<br/>SSE stream + action cards] -->|POST /ai/conversations/id/messages| EP[AiController]
-    EP --> GUARD[Input guard<br/>length, rate & token budget, PII redaction,<br/>feature flag]
-    GUARD --> ROUTER{Agent selection<br/>by user role + context}
-    ROUTER --> TA[TravelAssistantAgent]
-    ROUTER --> PRA[PropertyRecommendationAgent]
-    ROUTER --> HA[HostAssistantAgent<br/>role Host]
-    ROUTER --> SA[SupportAgent]
-    ROUTER --> AA[AdminAnalyticsAgent<br/>role Admin]
-    TA & PRA & HA & SA & AA --> REG[IToolRegistry<br/>per-agent allow-list ∩ user permissions]
-    REG --> T1[SearchPropertiesTool]
-    REG --> T2[GetPropertyDetailsTool]
-    REG --> T3[CheckAvailabilityTool]
-    REG --> T4[CalculatePriceTool]
-    REG --> T5[CreateReservationHoldTool ⚠ confirm]
-    REG --> T6[GetUserReservationsTool]
-    REG --> T7[CancelReservationTool ⚠ confirm]
-    REG --> T8[CreateSupportTicketTool]
-    REG --> T9[GetWeatherTool]
-    REG --> T10[HostListingInsightsTool / PlatformKpiTool]
-    T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8 & T9 & T10 --> APP[Application commands & queries<br/>authz · validation · audit]
-    APP --> DATA[(SQL / Redis / APIs)]
-    EP --> OUT[Output guard<br/>schema check, IDs must come from tool results,<br/>no prices/availability not returned by a tool]
-    IChat[IChatClient<br/>Ollama · Azure OpenAI · OpenAI] --- TA
+    UI[Floating assistant<br/>action cards] -->|POST /ai/messages| EP[AiController · rate limit 'ai']
+    EP --> SVC[AssistantService<br/>length & turn caps · PII redaction · injection flag<br/>circuit breaker · daily token budgets]
+    SVC -->|open breaker / budget spent / provider error| RULES[Rule engine fallback]
+    SVC --> ENG[AgentFrameworkAssistantEngine<br/>ChatClientAgent per agent]
+    ENG --> FIC[FunctionInvokingChatClient<br/>≤8 model round-trips · stop on unknown tools<br/>≤2 consecutive tool errors · no error details]
+    FIC --> OTEL[OpenTelemetry · StaySphere.AI]
+    OTEL --> PROV[Provider IChatClient<br/>Gemini · OpenAI-compatible · Ollama]
+    FIC -->|only this agent's tools| WRAP[UntrustedResultTool<br/>results wrapped as untrusted_data · injection flag]
+    WRAP --> TB[AssistantToolbox<br/>per-turn budget · argument validation · one proposal per turn]
+    TB --> APP[Application services<br/>as the signed-in user · authz · audit]
+    TB -->|Propose*| PA[(AiPendingAction)] -->|user clicks Confirm| APP
+    SVC --> OUT[Output guard<br/>prompt-leak canary · no links/images · unknown ids removed · length cap]
 ```
 
 ## Agents
@@ -60,23 +49,20 @@ use (401/403), the model only ever sees that agent's tools, and privileged tools
 through the normal application path (`CreateHoldAsync` / `CancelAsync`) with its usual checks.
 
 ## Tool contract
-```csharp
-public interface IAgentTool
-{
-    string Name { get; }
-    string Description { get; }
-    JsonElement ParametersSchema { get; }          // generated from a record type
-    ToolRisk Risk { get; }                          // Read | Write | Financial
-    IReadOnlySet<string> RequiredPermissions { get; }
-    Task<ToolResult> InvokeAsync(JsonElement args, AgentContext ctx, CancellationToken ct);
-}
-// AgentContext carries the *authenticated user's* ClaimsPrincipal; tools never run as a system identity.
-```
-- Arguments are deserialised into records and validated with FluentValidation before any call.
-- `Financial`/`Write` tools in confirm-mode return `PendingAction{id, summary, price breakdown, expiresAt}`
-  stored server-side. Approval replays the *stored* arguments, so the model can't swap them.
-- Every invocation is logged to `AiConversations` and the audit log: tool, args (redacted),
-  result status, latency and tokens.
+Tools are methods on `AssistantToolbox` (Application layer), exposed to the model with `AIFunctionFactory`, so their
+JSON schemas are generated from the method signatures and `[Description]` attributes. Every tool:
+
+1. starts with `State.Begin(name)`, which refuses the call (as a JSON `error` the model can read) when the turn's
+   12-call budget is spent, when a second `CreateSupportTicket` is attempted, or when a second `Propose*` is attempted
+   while one is already pending;
+2. validates its arguments (guests 1–50, dates, price ≥ 0, bedrooms 0–50, ≤ 15 amenities, ticket subject ≤ 120 and
+   description ≤ 2000 characters, …) and returns an `error` object rather than clamping silently;
+3. calls one application service **as the signed-in user**, so ownership checks, role checks and validation are the
+   same as over HTTP. Tools never run as a system identity;
+4. returns a small DTO through `Ok(...)`, which records every id it contains. The output guard uses those ids later.
+
+The engine wraps each tool in `UntrustedResultTool`. The model receives `{"tool": "...", "untrusted_data": …}` instead
+of the raw result, and results that look like instructions are logged and counted as guard events.
 
 ## AI booking flow ("Book this property")
 1. Resolve the property ID from earlier tool results in the conversation, never from model memory.
@@ -90,15 +76,23 @@ public interface IAgentTool
    checkout UI.** No AI tool can pay.
 
 ## Safety controls
-| Risk | Control |
-|---|---|
-| Prompt injection via listing or review text | tool outputs wrapped as data (`<tool_result>` JSON), system prompt states that tool content is untrusted, tools ignore any "instructions", no tool can escalate privileges |
-| Hallucinated availability or prices | output guard rejects responses citing property IDs or prices not present in this turn's tool results; UI renders prices from structured tool data, not model text |
-| PII | redact emails, phones and cards from user input before sending to an external LLM; tools return minimal DTOs. Message translation swaps contact details for `[#n]` placeholders and restores them afterwards |
-| Model output in messages | translations are plain text, length-capped, and screened like messages (contact masking until booking, off-platform payment warnings + trust alert) |
-| Abuse / cost | per-user rate limit, daily token budget, 20 turns per conversation, 8 tool calls per turn, max output tokens |
-| Silent actions | confirmation gate for Write/Financial; cancellation is also gated |
-| Provider outage | `IChatClient` wrapped with timeout and circuit breaker; graceful "assistant unavailable"; feature flag kill-switch |
+| Risk | Control | Where |
+|---|---|---|
+| Prompt injection via listing, review or message text | Tool results are spotlighted as `untrusted_data`, and the system prompt says such text is never an instruction. Injection-looking text in a result or a user message is flagged (log, metric, audit). No tool can raise privileges: tools act as the user, privileged agents re-check roles, and financial actions need a click | `UntrustedResultTool`, `PromptInjection`, `SharedRules` |
+| Hallucinated or attacker-chosen ids | Ids in the reply that came from no tool result, suggestion, earlier turn or the user's text are replaced with `[unknown id]`. Confirm replays only server-stored arguments | `AssistantOutputGuard` |
+| Data exfiltration through links or images | The reply may not contain markdown images, external or protocol-relative links, `javascript:`/`data:` URLs or bare URLs. Only in-app paths (`/…`) survive, and the SPA renders the reply as text | `AssistantOutputGuard` |
+| System-prompt leak | A per-process canary and a marker sentence are in the instructions. A reply containing either is replaced | `AgentPrompt`, `AssistantOutputGuard` |
+| Runaway tool loops | ≤ 8 model round-trips per message, ≤ 12 tool calls per turn, stop after 2 consecutive tool errors, stop on calls to unknown or unauthorised tools, no concurrent tool calls | `FunctionInvokingChatClient` options, `AssistantTurnState` |
+| Silent or duplicate actions | Bookings and cancellations become an `AiPendingAction` that runs only after the user clicks Confirm; one proposal and one support ticket per turn | `AssistantToolbox`, `AiController` |
+| PII | Emails, phones and card numbers are redacted from user text before it reaches a model; tools return minimal DTOs; telemetry never records prompt or response content (`EnableSensitiveData=false`) | `AssistantService.RedactPii` |
+| Abuse and cost | `ai` rate limit (20/min per user or IP), 1000-character messages, 20 turns per conversation, 1024 output tokens per reply, daily token budget per user/IP (200k) and for the platform (5M). Over budget, the rule engine answers | `AiOptions`, `AssistantService` |
+| Provider outage | 60 s timeout per message. After 3 consecutive failures the circuit breaker opens for 1 minute and the rule engine answers without calling the provider. Any provider error falls back to the rule engine for that message | `AiCircuitBreaker` |
+| Accountability | Each message is audited (`ai.message`: agent, tools used, tokens, guard events). Traces (`invoke_agent`, `chat`, `execute_tool`) and metrics (`staysphere.ai.tokens`, `.tool_calls`, `.guard_events`, `.fallbacks`) go to OpenTelemetry | `AgentTelemetry` |
+| Model output in messages | translations are plain text, length-capped, and screened like messages (contact masking until booking, off-platform payment warnings + trust alert) | `MessageTranslationService` |
+
+These controls limit what a fooled model can **do**. Detection is regex-based and only flags; it never blocks a
+message, because blocking on regexes either misses paraphrases or blocks honest guests. The guarantees come from the
+structural controls: user-scoped tools, confirmation, and the output guard.
 
 ## Configuration
 ```json
@@ -108,7 +102,11 @@ public interface IAgentTool
   "BaseUrl": "",          // required for FoundryLocal (dynamic port), optional otherwise
   "ApiKey": "",           // never in source control: user secrets, .env, or Key Vault ("ai-api-key")
   "MaxTurns": 20,
-  "TimeoutSeconds": 60
+  "MaxMessageLength": 1000,
+  "MaxOutputTokens": 1024,
+  "TimeoutSeconds": 60,
+  "DailyTokenBudgetPerUser": 200000,
+  "DailyTokenBudgetTotal": 5000000
 }
 ```
 Env vars `AI__Provider`, `AI__Model`, `AI__BaseUrl`, `AI__ApiKey` (`AI_PROVIDER` etc. in `.env`);
@@ -132,7 +130,17 @@ Semantic Kernel was not needed: Agent Framework is its successor for agents and 
 the model; small local models (Foundry Local, Ollama) may skip tools or call them incorrectly.
 
 ## Evaluation
-`StaySphere.UnitTests/Ai` uses a `ScriptedChatClient` to test tool routing, the confirmation gate,
-the authorization denial path and the output guard deterministically. An optional
-`ai-eval` CI job (manual trigger) runs a fixed prompt set against a real model and records
-pass rates.
+| Suite | What it proves |
+|---|---|
+| `UnitTests/Application/AgentGuardrailTests.cs` | Injection detection (and no false alarms on ordinary questions), output guard (links, images, `javascript:`, protocol-relative URLs, unknown ids, leaks), tool budget, circuit breaker |
+| `IntegrationTests/AiAgentSecurityTests.cs` | The real pipeline (agent, function invocation, tools, SQL Server) with a **scripted "compromised" model** in the provider slot. It calls a tool the agent doesn't have, cancels another user's booking, follows instructions planted in a listing title, loops on tools, proposes repeatedly and with 5000 guests, emits exfiltration links and invented ids, prints its instructions, fails repeatedly and spends 250k tokens. Each test asserts the control that stops it |
+| `IntegrationTests/AiAgentsTests.cs`, `AiAgentProviderTests.cs` | Agent access per role, confirmation gate, the Gemini SDK and OpenAI-compatible clients calling real tools against stub models |
+| `IntegrationTests/AiAgentLiveEvals.cs` | 8 scenarios against a **real model**: search, price, booking proposal, planted injection, instruction leak, off-topic request, support cancellation, host agent. Skipped unless `STAYSPHERE_LIVE_AI=1` |
+
+Run the live evals with a key (they use the free Gemini tier by default):
+```bash
+STAYSPHERE_LIVE_AI=1 GEMINI_API_KEY=... dotnet test tests/StaySphere.IntegrationTests --filter "FullyQualifiedName~AiAgentLiveEvals"
+# another provider: STAYSPHERE_LIVE_AI_PROVIDER=OpenAI AI_MODEL=... AI_BASE_URL=... AI_API_KEY=...
+```
+Model answers vary, so the live evals assert behaviour (which tools were called, that nothing was booked, that
+nothing leaked) rather than wording.

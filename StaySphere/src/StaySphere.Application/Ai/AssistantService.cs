@@ -32,6 +32,12 @@ public sealed class AiOptions
     public int MaxTurns { get; set; } = 20;
     public int MaxMessageLength { get; set; } = 1000;
     public int TimeoutSeconds { get; set; } = 60;
+    /// <summary>Upper bound on the tokens the model may write in one reply.</summary>
+    public int MaxOutputTokens { get; set; } = 1024;
+    /// <summary>Model tokens one person (or one IP when signed out) may use per UTC day; after that the rule engine answers.</summary>
+    public long DailyTokenBudgetPerUser { get; set; } = 200_000;
+    /// <summary>A ceiling on model tokens for the whole platform per UTC day: a hard stop on runaway cost.</summary>
+    public long DailyTokenBudgetTotal { get; set; } = 5_000_000;
 }
 
 public static class AiProviders
@@ -143,6 +149,7 @@ public sealed partial class AssistantService(
     IAuditLogger audit,
     TimeProvider clock,
     IOptions<AiOptions> options,
+    AiCircuitBreaker breaker,
     ILogger<AssistantService> logger) : IAssistantService
 {
     public async Task<Result<AssistantReplyDto>> SendAsync(AssistantMessageRequest request, CancellationToken ct)
@@ -167,23 +174,55 @@ public sealed partial class AssistantService(
             return new Error("ai.conversation_limit", "This conversation is long — please start a new one.", ErrorType.TooManyRequests);
 
         var safeText = RedactPii(text);
+        // The person's own messages can't hurt anyone else (tools act as them), so a suspected injection is recorded, not
+        // blocked: it tells us someone is probing, and blocking on keywords would only annoy honest users.
+        if (PromptInjection.LooksLikeInjection(safeText)) toolbox.State.GuardEvents.Add("injection_in_user_message");
+
         var engine = SelectEngine(opts.Provider);
+        var budget = BudgetKeys();
+        if (engine.Name != RuleBasedAssistantEngine.EngineName)
+        {
+            if (breaker.IsOpen) engine = Fallback("circuit_open");
+            else if (await OverBudgetAsync(budget, opts, ct)) engine = Fallback("token_budget");
+        }
+
         string reply;
         string used = engine.Name;
+        using var activity = AgentTelemetry.Source.StartActivity("assistant.message");
+        activity?.SetTag("staysphere.ai.agent", agent.Key);
         try
         {
             reply = await engine.RunAsync(memory, safeText, toolbox, agent, ct);
+            if (engine.Name != RuleBasedAssistantEngine.EngineName) breaker.RecordSuccess();
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Graceful degradation: the LLM is optional; the rule engine still answers from real data.
             logger.LogWarning(ex, "AI engine {Engine} failed; falling back to rules", engine.Name);
-            var fallback = SelectEngine("Rules");
+            breaker.RecordFailure();
+            var fallback = Fallback("engine_error");
             used = fallback.Name;
             reply = await fallback.RunAsync(memory, safeText, toolbox, agent, ct);
         }
+        activity?.SetTag("staysphere.ai.engine", used);
 
         var state = toolbox.State;
+        // Ids the reply may mention: ones tools returned this turn, earlier suggestions, and ones the person typed.
+        var knownIds = new HashSet<Guid>(state.KnownIds);
+        knownIds.UnionWith(memory.LastSuggestions);
+        knownIds.UnionWith(state.Suggestions.Select(x => x.Id));
+        knownIds.UnionWith(AssistantOutputGuard.IdsIn(text));
+        foreach (var turn in memory.Turns) knownIds.UnionWith(AssistantOutputGuard.IdsIn(turn.Content));
+        var findings = new List<string>();
+        reply = AssistantOutputGuard.Sanitize(reply, knownIds, AgentPrompt.Canary, findings);
+        state.GuardEvents.AddRange(findings.Distinct().Select(f => "output:" + f));
+        if (state.TokensUsed > 0) await AddTokensAsync(budget, state.TokensUsed, ct);
+        if (state.GuardEvents.Count > 0)
+        {
+            AgentTelemetry.GuardEvents.Add(findings.Count, new KeyValuePair<string, object?>("kind", "output"));
+            logger.LogWarning("AI guardrails on {Agent} ({Engine}): {Events}", agent.Key, used, string.Join(", ", state.GuardEvents.Distinct()));
+        }
+
         memory.Turns.Add(new AssistantTurn("user", safeText));
         memory.Turns.Add(new AssistantTurn("assistant", reply));
         if (state.Suggestions.Count > 0)
@@ -195,7 +234,8 @@ public sealed partial class AssistantService(
         await cache.SetAsync(key, memory, TimeSpan.FromHours(2), ct);
         if (currentUser.IsAuthenticated)
         {
-            audit.Record("ai.message", "AiConversation", conversationId.ToString(), new { agent = agent.Name, tools = state.ToolsUsed, engine = used });
+            audit.Record("ai.message", "AiConversation", conversationId.ToString(),
+                new { agent = agent.Name, tools = state.ToolsUsed, engine = used, tokens = state.TokensUsed, guard = state.GuardEvents.Distinct() });
             await db.SaveChangesAsync(ct);
         }
 
@@ -252,6 +292,36 @@ public sealed partial class AssistantService(
         return new ConfirmActionResultDto(actionId, "Approved",
             "Your dates are held for 10 minutes. Complete payment on the checkout page to confirm.", hold.Value.Id);
     }
+
+    private IAssistantEngine Fallback(string reason)
+    {
+        AgentTelemetry.Fallbacks.Add(1, new KeyValuePair<string, object?>("reason", reason));
+        if (reason != "engine_error") logger.LogInformation("AI assistant answering with rules: {Reason}", reason);
+        return SelectEngine(RuleBasedAssistantEngine.EngineName);
+    }
+
+    private (string User, string Total) BudgetKeys()
+    {
+        var day = clock.GetUtcNow().ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var who = currentUser.UserId?.ToString() ?? "ip:" + (currentUser.IpAddress ?? "unknown");
+        return ($"ai:tokens:{who}:{day}", $"ai:tokens:all:{day}");
+    }
+
+    private async Task<bool> OverBudgetAsync((string User, string Total) keys, AiOptions opts, CancellationToken ct) =>
+        (await cache.GetAsync<TokenCount>(keys.User, ct))?.Tokens >= opts.DailyTokenBudgetPerUser
+        || (await cache.GetAsync<TokenCount>(keys.Total, ct))?.Tokens >= opts.DailyTokenBudgetTotal;
+
+    // Read-modify-write, so concurrent requests can undercount slightly; the budget is a cost guard, not an invoice.
+    private async Task AddTokensAsync((string User, string Total) keys, long tokens, CancellationToken ct)
+    {
+        foreach (var key in new[] { keys.User, keys.Total })
+        {
+            var current = await cache.GetAsync<TokenCount>(key, ct) ?? new TokenCount(0);
+            await cache.SetAsync(key, new TokenCount(current.Tokens + tokens), TimeSpan.FromHours(25), ct);
+        }
+    }
+
+    private sealed record TokenCount(long Tokens);
 
     private IAssistantEngine SelectEngine(string provider) =>
         engines.FirstOrDefault(e => string.Equals(e.Name, provider, StringComparison.OrdinalIgnoreCase))

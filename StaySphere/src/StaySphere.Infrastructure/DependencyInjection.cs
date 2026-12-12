@@ -63,6 +63,8 @@ public static class DependencyInjection
         // Security
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddMemoryCache();
+        services.AddScoped<SecurityStampValidator>();
         services.AddSingleton<IQuoteTokenService, HmacQuoteTokenService>();
 
         // Cache: Redis when configured, otherwise in-process (single instance dev).
@@ -244,8 +246,20 @@ public static class DependencyInjection
         services.AddHostedService<AiStartupReport>();
         if (!ai.UsesAgent) return;
 
-        services.TryAddSingleton<IChatClient>(sp => new ChatClientBuilder(AiChatClients.Create(ai, options.TimeoutSeconds))
-            .UseFunctionInvocation(configure: f => f.MaximumIterationsPerRequest = 8)
+        // The provider's own client is keyed so tests can swap in a scripted model and still run the real pipeline.
+        services.TryAddKeyedSingleton<IChatClient>(AiChatClients.ProviderKey, (_, _) => AiChatClients.Create(ai, options.TimeoutSeconds));
+        services.TryAddSingleton<IChatClient>(sp => new ChatClientBuilder(sp.GetRequiredKeyedService<IChatClient>(AiChatClients.ProviderKey))
+            .UseFunctionInvocation(configure: f =>
+            {
+                f.MaximumIterationsPerRequest = 8;          // model round trips per message
+                f.MaximumConsecutiveErrorsPerRequest = 2;   // stop when the model keeps calling tools wrongly
+                f.TerminateOnUnknownCalls = true;           // a call to a tool this agent wasn't given ends the run
+                f.AllowConcurrentInvocation = false;        // tools share the request's DbContext
+                f.IncludeDetailedErrors = false;            // exception details never reach the model
+            })
+            // Inside function invocation, so every model call gets its own span (token counts, latency, finish reason).
+            // Message content is never recorded.
+            .UseOpenTelemetry(sourceName: AgentTelemetry.SourceName, configure: o => o.EnableSensitiveData = false)
             .Build(sp));
         services.AddScoped<IAssistantEngine, AgentFrameworkAssistantEngine>();
     }

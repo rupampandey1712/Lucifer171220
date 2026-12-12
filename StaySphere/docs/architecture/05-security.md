@@ -24,9 +24,12 @@ sequenceDiagram
     end
 ```
 
-- JWTs are signed with an **asymmetric key** (ES256) from Key Vault, with `kid` rotation. They
-  are validated for issuer, audience, lifetime and a 30-second clock skew. Claims are `sub`,
-  `role`, `sstamp` (security stamp, checked for sensitive operations so suspension takes effect).
+- JWTs are signed with HMAC-SHA256 using a key of at least 256 bits from configuration (Key Vault in Azure). Only
+  that algorithm is accepted, so `alg: none` and re-signed tokens fail. Tokens are validated for issuer, audience,
+  lifetime and a 30-second clock skew. Claims are `sub`, `role` and `sstamp` (security stamp).
+- **The security stamp is checked on every request** (`SecurityStampValidator`, cached for 15 s per user and stamp).
+  A password change, logout-everywhere, suspension or deletion changes the stamp or deactivates the account. Every
+  access token issued before that stops working within 15 seconds instead of living out its 10 minutes.
 - Email verification and password reset use single-use, hashed, time-limited tokens.
   Forgot-password always returns 202, so there is no account enumeration.
 - Lockout is 5 failures, then 15 minutes. It is per-account plus per-IP throttling.
@@ -57,9 +60,11 @@ policy with a cross-tenant case.
 | CORS | explicit SPA origins per environment, credentials only for `/auth/*` |
 | CSRF | Bearer tokens aren't sent automatically. The refresh cookie is `SameSite=Strict`, path-scoped, and needs a custom header. |
 | XSS | React escaping; no `dangerouslySetInnerHTML`; user-generated text is stored raw and rendered as text; Markdown is not supported in messages |
-| SQLi | EF Core parameterisation; raw SQL only through `FromSql` interpolated (parameterised); analyzer bans `FromSqlRaw` with concatenation |
+| Open redirect | `returnTo` after login/sign-up must be a same-site path: `//host`, `/\host`, schemes and control characters are refused (`safeReturnTo`) |
+| Error disclosure | ProblemDetails only; no stack traces; JSON parser messages are suppressed (`AllowInputFormatterExceptionMessages=false`), so a malformed body doesn't reveal type names or offsets |
+| SQLi | EF Core LINQ everywhere; the few raw statements (outbox claim, stats upsert) use `SqlParameter`s or `ExecuteSqlInterpolated`, which parameterises; no `FromSqlRaw`/`ExecuteSqlRaw` in the code base |
 | Uploads | allow-list JPEG/PNG/WebP by **magic bytes**, 10 MB maximum, at most 40 megapixels, re-encode (strips EXIF/GPS), quarantine container, `IMalwareScanner` (Defender in Azure, no-op/ClamAV locally), random blob names |
-| Rate limiting | ASP.NET Core rate limiter: `anon` 100/min/IP, `user` 300/min/user, `auth-strict` 5/min/IP + per account, `payment` 10/min/user, `ai` 20/min + daily token budget, `messaging` 30/min, `upload` 20/min. Distributed through Redis in production. 429 responses carry `Retry-After`. |
+| Rate limiting | ASP.NET Core rate limiter, per user (or IP when anonymous): `anon` 120/min, `auth` 30/min, `auth-strict` 10/min plus account lockout, `payment` 10/min, `ai` 20/min plus daily token budgets, `messaging` 40/min, `upload` 30/min, 600/min overall. 429 responses are ProblemDetails. |
 | Secrets | none in git (gitleaks in CI); User Secrets/.env locally; Key Vault + Managed Identity in Azure |
 | Logging | Serilog destructuring policies redact `password`, `token`, `authorization`, `cardNumber`, email (hashed). Query strings for hubs are dropped. |
 | Payments | no PAN storage; tokens only; webhook HMAC + timestamp; idempotency |
@@ -72,7 +77,7 @@ policy with a cross-tenant case.
 | Threat | Impact | Mitigation |
 |---|---|---|
 | Credential stuffing / brute force | Account takeover | strict rate limits, lockout, breached-password check (k-anon HIBP behind a flag), generic errors |
-| JWT theft | Session hijack | 10-minute access tokens in memory only; refresh in HttpOnly cookie; rotation with reuse detection; security stamp revocation |
+| JWT theft or forgery | Session hijack | 10-minute access tokens in memory only; refresh in HttpOnly cookie; rotation with reuse detection; security stamp checked per request; single accepted algorithm |
 | CSRF | Unwanted actions | bearer auth for APIs; SameSite=Strict + custom header on the refresh endpoint |
 | XSS | Token or data theft | CSP, React escaping, sanitised rendering, no tokens in storage |
 | SQL injection | Data breach | EF parameterisation, analyzers, least-privilege DB user (no DDL at runtime) |
@@ -81,7 +86,7 @@ policy with a cross-tenant case.
 | Payment replay / double charge | Financial loss | Idempotency-Key records, provider idempotency key, unique `ProviderPaymentId` |
 | Webhook spoofing / replay | Fake confirmations | HMAC signature, 5-minute timestamp window, unique `(provider, eventId)`, state-machine guards |
 | Double booking race | Customer harm | unique filtered index on nights + transaction; concurrency test |
-| Prompt injection (in listings, reviews or user text) | Agent misuse | tools enforce authz with the *user's* identity; untrusted content delimited and never treated as instructions; financial and destructive tools need UI confirmation; output schema validation; see the AI doc |
+| Prompt injection (in listings, reviews or user text) | Agent misuse, data exfiltration | tools act with the *user's* identity; tool results spotlighted as `untrusted_data`; financial and destructive tools need UI confirmation; output guard strips links, images, unknown ids and prompt leaks; tool and token budgets; see the [AI doc](06-ai-agents.md#safety-controls) |
 | Rate abuse / scraping | Cost, DoS | rate limits, Front Door WAF bot rules, pagination caps, search result caps |
 | Malicious image upload | RCE, XSS, malware | magic-byte check, re-encode, quarantine + scan, served from separate domain/CDN with `Content-Disposition` and correct content type |
 | DoS | Outage | WAF, rate limiting, request size limits, timeouts, autoscale, bulkheads on outbound calls |
@@ -112,3 +117,20 @@ reduced to safe characters, and both kinds go through the malware-scanner port.
   conversations, saved-listing ids) and never a `no-store` response such as an arrival guide (door codes), attachment,
   private link or calendar feed. That cache, and the offline profile in `localStorage` (no token), are removed on
   logout, when the session ends (refresh 401) and when another account signs in. The access token is still memory-only.
+
+## Attack tests
+These run in CI and fail the build if a defence regresses.
+
+| Attack | Test |
+|---|---|
+| SQL injection (`' OR 1=1--`, `UNION SELECT`, stacked `DROP TABLE`, `WAITFOR DELAY`) in search, suggestions and login | `IntegrationTests/WebSecurityTests.cs`: the payloads return normal empty results or 401 quickly, and the tables are intact |
+| Stored XSS in messages | `WebSecurityTests` (stored verbatim, served as JSON with `nosniff` and CSP); `e2e/security.spec.ts` (rendered as text in the browser: no script runs, no dialog, no injected element) |
+| CSRF on cookie endpoints | `AuthTests` (refresh without the custom header → 403); CORS from another origin gets no `Access-Control-Allow-Origin` |
+| JWT `alg: none`, wrong key, tampered payload, expired, stale security stamp | `WebSecurityTests` → 401 each |
+| Mass assignment (`role: Admin` on sign-up) | `WebSecurityTests` → the account is a guest |
+| Path traversal on `/media` | `WebSecurityTests` → 404/400, no file contents |
+| Error disclosure on malformed JSON | `WebSecurityTests` → ProblemDetails without type names |
+| Open redirect after login | `e2e/security.spec.ts` (`//evil`, `/\evil`, `https://evil`, `javascript:`) and `safeReturnTo` unit cases |
+| IDOR / broken access control | `BookingTests` (other guests' reservations, other hosts' properties) and the per-feature suites: foreign resources → 404, admin endpoints → 403 |
+| Prompt injection and agent misuse | `AiAgentSecurityTests` (scripted compromised model), `AgentGuardrailTests`, live evals |
+| Missing headers, unsafe cookies (passive) | OWASP ZAP baseline in `staysphere-quality.yml` |

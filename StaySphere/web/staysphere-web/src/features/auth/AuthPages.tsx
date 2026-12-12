@@ -24,6 +24,11 @@ export function applyServerErrors<T extends FieldValues>(error: unknown, setErro
   return error.message;
 }
 
+/** Only same-site paths: "//evil.com" and "/\\evil.com" are other sites to a browser, so they go home instead. */
+export function safeReturnTo(value: string | null): string {
+  return value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && ![...value].some((c) => c.charCodeAt(0) < 32) ? value : '/';
+}
+
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   usePageTitle(title);
   return (
@@ -57,7 +62,7 @@ export function LoginPage() {
       setSession(auth);
       toast.success(`Welcome back, ${auth.user.displayName}!`);
       const returnTo = params.get('returnTo');
-      navigate(returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/');
+      navigate(safeReturnTo(returnTo));
     } catch (e) {
       setFormError(applyServerErrors(e, setError));
     }
@@ -113,7 +118,7 @@ export function RegisterPage() {
       setSession(auth);
       toast.success('Account created — check your inbox to verify your email.');
       const returnTo = params.get('returnTo'); // e.g. a split-payment invitation email
-      navigate(returnTo?.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/');
+      navigate(safeReturnTo(returnTo));
     } catch (e) {
       setFormError(applyServerErrors(e, setError));
     }

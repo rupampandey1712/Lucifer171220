@@ -152,21 +152,25 @@ public sealed class MessagingService(
             guestId = guest.Value;
         }
 
-        var conversation = await db.Conversations.FirstOrDefaultAsync(c => c.PropertyId == property.Id && c.GuestId == guestId, ct);
-        if (conversation is null)
+        // Messaging an existing conversation races with other writes to its row, exactly like SendAsync: reload and retry.
+        for (var attempt = 1; ; attempt++)
         {
-            var started = Conversation.Start(property.Id, request.ReservationId, guestId, property.HostId, clock.GetUtcNow());
-            if (started.IsFailure) return started.Error!;
-            conversation = started.Value;
-            db.Conversations.Add(conversation);
-        }
+            var conversation = await db.Conversations.FirstOrDefaultAsync(c => c.PropertyId == property.Id && c.GuestId == guestId, ct);
+            if (conversation is null)
+            {
+                var started = Conversation.Start(property.Id, request.ReservationId, guestId, property.HostId, clock.GetUtcNow());
+                if (started.IsFailure) return started.Error!;
+                conversation = started.Value;
+                db.Conversations.Add(conversation);
+            }
 
-        var screen = await fraud.ScreenMessageAsync(conversation, me, request.Message, ct);
-        var sent = conversation.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety, LanguageDetector.Detect(screen.Text));
-        if (sent.IsFailure) return sent.Error!;
-        await db.SaveChangesAsync(ct);
-        await PushAsync(conversation, sent.Value, ct);
-        return (await ListConversationsAsync(ct)).First(c => c.Id == conversation.Id);
+            var screen = await fraud.ScreenMessageAsync(conversation, me, request.Message, ct);
+            var sent = conversation.Send(me, screen.Text, clock.GetUtcNow(), screen.Safety, LanguageDetector.Detect(screen.Text));
+            if (sent.IsFailure) return sent.Error!;
+            if (!await TrySaveAsync(attempt, ct)) continue;
+            await PushAsync(conversation, sent.Value, ct);
+            return (await ListConversationsAsync(ct)).First(c => c.Id == conversation.Id);
+        }
     }
 
     public async Task<Result<PagedResult<MessageDto>>> GetMessagesAsync(Guid conversationId, DateTimeOffset? before, int pageSize, CancellationToken ct)
