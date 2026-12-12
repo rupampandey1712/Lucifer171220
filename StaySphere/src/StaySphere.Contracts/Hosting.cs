@@ -43,3 +43,49 @@ public sealed record HostPerformanceDto(int Days, DateOnly From, DateOnly To, st
     PerformanceKpisDto Current, PerformanceKpisDto Previous, int BucketDays, IReadOnlyList<PerformancePointDto> Series,
     ResponsivenessDto Responsiveness, ReviewScoresDto? Reviews, int NightsBookedNext30Days, decimal RevenueNext30Days,
     IReadOnlyList<ListingPerformanceDto> Listings, IReadOnlyList<PerformanceTipDto> Tips);
+
+// ---- Cleaning & turnovers ----
+
+/// <param name="Link">The cleaner's private schedule page (relative to the web app); anyone with it can see their jobs.</param>
+public sealed record CleanerDto(Guid Id, string Name, string? Email, string? Phone, bool IsActive, string Link, int UpcomingJobs);
+
+public sealed record SaveCleanerRequest(string Name, string? Email, string? Phone);
+
+/// <param name="CheckOutTime">"HH:mm" in the listing's local time.</param>
+public sealed record CleaningSettingsDto(Guid PropertyId, string PropertyTitle, Guid? DefaultCleanerId, int DurationMinutes,
+    IReadOnlyList<string> Checklist, decimal? Pay, string Currency, string CheckOutTime, string CheckInTime);
+
+public sealed record SaveCleaningSettingsRequest(Guid? DefaultCleanerId, int DurationMinutes, IReadOnlyList<string>? Checklist, decimal? Pay);
+
+/// <param name="Date">The checkout day; cleaning can start at <paramref name="CheckOutTime"/>.</param>
+/// <param name="SameDay">The next guests arrive the same day: cleaning must be done by <paramref name="NextCheckInTime"/>.</param>
+/// <param name="WindowMinutes">Time between checkout and the next check-in, when the next guests arrive the same day.</param>
+/// <param name="Tight">The window is shorter than the listing's usual cleaning time.</param>
+/// <param name="Source">"StaySphere" or the name of the imported calendar the stay came from.</param>
+/// <param name="Status">Scheduled, Started, Done or Cancelled.</param>
+public sealed record TurnoverDto(Guid Id, Guid PropertyId, string PropertyTitle, DateOnly Date, string CheckOutTime, DateOnly? NextCheckIn,
+    string NextCheckInTime, int? NextGuests, bool SameDay, int? WindowMinutes, bool Tight, string Source, string? GuestName, Guid? CleanerId,
+    string? CleanerName, string Status, decimal? Pay, string Currency, string? HostNote, string? IssueNote, DateTimeOffset? IssueReportedAt,
+    DateTimeOffset? CompletedAt, string? CompletedBy, string? CompletionNote);
+
+public sealed record CleanerPayDto(Guid CleanerId, string CleanerName, int Turnovers, decimal Amount, string Currency);
+
+/// <param name="Unassigned">Open turnovers in the period with nobody to clean.</param>
+/// <param name="Tight">Open same-day turnovers shorter than the usual cleaning time.</param>
+/// <param name="Issues">Turnovers in the period where a cleaner reported a problem.</param>
+/// <param name="PayThisMonth">Done this calendar month, per cleaner and currency — what to pay them.</param>
+public sealed record TurnoverScheduleDto(DateOnly From, DateOnly To, IReadOnlyList<TurnoverDto> Turnovers, int Unassigned, int Tight, int Issues,
+    IReadOnlyList<CleanerPayDto> PayThisMonth);
+
+/// <param name="CleanerId">Null leaves it unassigned.</param>
+public sealed record UpdateTurnoverRequest(Guid? CleanerId, string? HostNote);
+
+public sealed record TurnoverNoteRequest(string? Note);
+
+/// <param name="Address">Shown for jobs in the next 14 days only.</param>
+public sealed record CleanerJobDto(Guid Id, string PropertyTitle, string? Address, DateOnly Date, string CheckOutTime, DateOnly? NextCheckIn,
+    string NextCheckInTime, int? NextGuests, bool SameDay, int DurationMinutes, IReadOnlyList<string> Checklist, string? HostNote,
+    string Status, string? IssueNote, DateTimeOffset? CompletedAt, decimal? Pay, string Currency);
+
+/// <param name="CalendarUrl">An iCal feed of these jobs to add to a phone calendar.</param>
+public sealed record CleanerScheduleDto(string CleanerName, string HostName, IReadOnlyList<CleanerJobDto> Jobs, string CalendarUrl);

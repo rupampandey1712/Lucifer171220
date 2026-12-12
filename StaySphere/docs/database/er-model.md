@@ -106,6 +106,13 @@ holds across any number of API instances without distributed locks. Cancelling, 
 failing a reservation sets `IsActive = 0` on its nights (keeping history) in the same
 transaction as the status change. See [ADR-002](../adr/ADR-002-sql-server.md).
 
+### hosting — cleaning & turnovers
+| Table | Key columns | Constraints / indexes |
+|---|---|---|
+| Cleaners | Id, HostId, Name, Email, Phone, AccessTokenHash (SHA-256, lookup), AccessTokenCipher (AES-GCM, so the host can copy the link again), IsActive, RowVersion | UX(AccessTokenHash); IX(HostId, IsActive) |
+| CleaningSettings | PropertyId, DefaultCleanerId, DurationMinutes (30–720), Checklist (newline-joined, ≤30 tasks), Pay decimal(18,2) | PK(PropertyId); FK Property (cascade) |
+| Turnovers | Id, PropertyId, HostId, Date (checkout day), ReservationId / SourceCalendarId (the stay that ends), NextCheckIn, NextGuests, CleanerId, Status (Scheduled/Started/Done/Cancelled), Pay, Currency, HostNote, IssueNote, IssueReportedAt, StartedAt, CompletedAt, CompletedBy (host/cleaner), CompletionNote, CleanerNotifiedAt, ReminderSentAt, RowVersion | UX(PropertyId, Date) — one cleaning per listing per day; IX(HostId, Date); IX(CleanerId, Date); FK Property (cascade) |
+
 ### payments (insert-only ledger)
 | Table | Key columns | Notes |
 |---|---|---|

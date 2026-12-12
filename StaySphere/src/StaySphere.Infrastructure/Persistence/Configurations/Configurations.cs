@@ -938,3 +938,55 @@ internal sealed class CalendarExportConfiguration : IEntityTypeConfiguration<Cal
         b.HasOne<Property>().WithOne().HasForeignKey<CalendarExport>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class CleanerConfiguration : IEntityTypeConfiguration<Domain.Hosting.Cleaner>
+{
+    public void Configure(EntityTypeBuilder<Domain.Hosting.Cleaner> b)
+    {
+        b.ToTable("Cleaners", "hosting");
+        b.Property(x => x.Name).HasMaxLength(80);
+        b.Property(x => x.Email).HasMaxLength(254);
+        b.Property(x => x.Phone).HasMaxLength(40);
+        b.Property(x => x.AccessTokenHash).HasMaxLength(64);
+        b.Property(x => x.AccessTokenCipher).HasMaxLength(500);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasIndex(x => x.AccessTokenHash).IsUnique();
+        b.HasIndex(x => new { x.HostId, x.IsActive });
+        b.Ignore(x => x.DomainEvents);
+    }
+}
+
+internal sealed class CleaningSettingsConfiguration : IEntityTypeConfiguration<Domain.Hosting.CleaningSettings>
+{
+    public void Configure(EntityTypeBuilder<Domain.Hosting.CleaningSettings> b)
+    {
+        b.ToTable("CleaningSettings", "hosting");
+        b.HasKey(x => x.PropertyId);
+        b.Property(x => x.Checklist).HasMaxLength(4000);
+        b.Property(x => x.Pay).HasPrecision(18, 2);
+        b.Ignore(x => x.ChecklistItems);
+        b.HasOne<Property>().WithOne().HasForeignKey<Domain.Hosting.CleaningSettings>(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class TurnoverConfiguration : IEntityTypeConfiguration<Domain.Hosting.Turnover>
+{
+    public void Configure(EntityTypeBuilder<Domain.Hosting.Turnover> b)
+    {
+        b.ToTable("Turnovers", "hosting");
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Pay).HasPrecision(18, 2);
+        b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+        b.Property(x => x.HostNote).HasMaxLength(Domain.Hosting.Turnover.MaxNoteLength);
+        b.Property(x => x.IssueNote).HasMaxLength(Domain.Hosting.Turnover.MaxNoteLength);
+        b.Property(x => x.CompletionNote).HasMaxLength(Domain.Hosting.Turnover.MaxNoteLength);
+        b.Property(x => x.CompletedBy).HasMaxLength(10);
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasIndex(x => new { x.PropertyId, x.Date }).IsUnique(); // one turnover per listing per checkout day
+        b.HasIndex(x => new { x.HostId, x.Date });
+        b.HasIndex(x => new { x.CleanerId, x.Date });
+        b.HasOne<Property>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        b.Ignore(x => x.DomainEvents);
+        b.Ignore(x => x.IsOpen);
+    }
+}

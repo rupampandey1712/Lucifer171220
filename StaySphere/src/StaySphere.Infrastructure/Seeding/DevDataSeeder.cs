@@ -21,7 +21,7 @@ namespace StaySphere.Infrastructure.Seeding;
 /// with payments, ledger entries and reviews, upcoming bookings, and demo accounts. Contains no real personal data.
 /// Development/Test only — never runs in Production.
 /// </summary>
-public sealed class DevDataSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvider clock, ILogger<DevDataSeeder> logger)
+public sealed class DevDataSeeder(AppDbContext db, IPasswordHasher hasher, ISecretProtector secrets, TimeProvider clock, ILogger<DevDataSeeder> logger)
 {
     public const string DemoPassword = "Passw0rd!Demo";
 
@@ -327,6 +327,26 @@ public sealed class DevDataSeeder(AppDbContext db, IPasswordHasher hasher, TimeP
                 for (var c = rng.Next(0, Math.Max(1, views / 4)); c > 0; c--) stat.Add(ListingActivity.PriceCheck);
                 db.ListingDailyStats.Add(stat);
             }
+        }
+
+        // A cleaning team for the demo host: each published listing defaults to one of them, so turnovers are planned and assigned.
+        Domain.Hosting.Cleaner DemoCleaner(string name, string email, string phone)
+        {
+            var token = Application.Common.TokenHasher.GenerateToken();
+            var cleaner = Domain.Hosting.Cleaner.Create(demoHost.Id, name, email, phone, Application.Common.TokenHasher.Hash(token), secrets.Protect(token),
+                now.AddDays(-90)).Value;
+            db.Cleaners.Add(cleaner);
+            return cleaner;
+        }
+        var team = new[] { DemoCleaner("Maria Lopes", "maria.cleaner@example.local", "+351 910 000 111"), DemoCleaner("Tom Reed", "tom.cleaner@example.local", "+351 910 000 222") };
+        string[] checklist = ["Strip beds and make them with fresh linen", "Clean the bathroom, refill toiletries", "Wipe the kitchen, run the dishwasher",
+            "Vacuum and mop floors", "Take out the rubbish", "Check for anything left behind or broken"];
+        var turn = 0;
+        foreach (var p in properties.Where(p => p.HostId == demoHost.Id && p.Status == PropertyStatus.Published))
+        {
+            var settings = Domain.Hosting.CleaningSettings.For(p.Id, now);
+            settings.Update(team[turn++ % team.Length].Id, 150, checklist, p.Currency == "JPY" ? 6000 : 45, now);
+            db.CleaningSettings.Add(settings);
         }
 
         await db.SaveChangesAsync(ct);

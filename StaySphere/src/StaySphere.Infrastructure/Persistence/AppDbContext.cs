@@ -48,6 +48,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<MessageTranslation> MessageTranslations => Set<MessageTranslation>();
+    public DbSet<Domain.Hosting.Cleaner> Cleaners => Set<Domain.Hosting.Cleaner>();
+    public DbSet<Domain.Hosting.CleaningSettings> CleaningSettings => Set<Domain.Hosting.CleaningSettings>();
+    public DbSet<Domain.Hosting.Turnover> Turnovers => Set<Domain.Hosting.Turnover>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<Report> Reports => Set<Report>();

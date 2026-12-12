@@ -41,6 +41,17 @@ The **RL** column gives the rate-limit policy.
 | GET | /host/properties/{id}/pricing-suggestion | Host (own listing) | | Smart pricing: suggested base price + weekend adjustment, factors with effects, 60-night calendar (flag `DynamicPricing`) |
 | POST | /host/properties/{id}/pricing-suggestion/apply `{basePrice, weekendAdjustmentPercent}` | Host (own listing) | | Applies through the normal pricing rules; audited |
 | GET | /host/performance?days=30\|90\|365&propertyId | Host | | Performance dashboard: KPIs vs previous period, daily/weekly series, funnel, responsiveness, reviews, market comparison, tips; 422 bad days, 404 not own listing |
+| GET | /host/cleaning/turnovers?from&to&propertyId | Host | | Turnover schedule (default yesterday → +30 days, max 92; 422 longer range, 404 not own listing): turnovers with next arrival, window, tight flag, cleaner, status, notes; counts; pay this month per cleaner. Plans the host's listings first |
+| PUT | /host/cleaning/turnovers/{id} `{cleanerId?, hostNote?}` | Host (own) | | Assign/unassign (resets the cleaner's notification) and set the note; 422 inactive/other host's cleaner, 409 closed |
+| POST | /host/cleaning/turnovers/{id}/complete `{note?}` | Host (own) | | Mark done (from the day before checkout); 422 too early, 409 closed |
+| GET/POST | /host/cleaning/cleaners `{name, email?, phone?}` | Host | | Active team with private link + upcoming jobs; 409 over 20 |
+| PUT/DELETE | /host/cleaning/cleaners/{id} | Host (own) | | Edit, or remove (link stops working, open jobs unassigned, listing defaults cleared) |
+| POST | /host/cleaning/cleaners/{id}/link/rotate | Host (own) | | New private link; the old one 404s |
+| GET | /host/cleaning/settings | Host | | Per listing: default cleaner, duration, checklist, pay, currency |
+| PUT | /host/cleaning/settings/{propertyId} `{defaultCleanerId?, durationMinutes, checklist[], pay?}` | Host (own listing) | | 30–720 min, ≤30 tasks of ≤120 chars; open future jobs get the new pay/default; 404 not own listing |
+| GET | /cleaning/{token} | Anonymous (secret token), RL `anonymous` | | Cleaner's jobs (today−7 → +60): checklist, next arrival, pay, notes; address only for open jobs within 14 days; no-store, noindex, no-referrer; 404 unknown/rotated/removed |
+| POST | /cleaning/{token}/jobs/{jobId}/start, /complete `{note?}`, /issue `{note}` | Anonymous (secret token) | | Start or finish a job (409 closed, 422 too early), or report a problem (3–1000 chars) — host notified |
+| GET | /cleaning/{token}/calendar.ics | Anonymous (secret token) | | iCal feed of the cleaner's open jobs |
 | GET/POST | /host/verification | Host | | Request verification (confirmed email; 409 while pending/verified) |
 | POST | /host/verification/identity → `{url}` | Host | | Starts an ID-document check at the identity provider (422 when none is configured) |
 | POST | /host/verification/identity/refresh | Host | | Reads the check's verdict after returning from the provider |

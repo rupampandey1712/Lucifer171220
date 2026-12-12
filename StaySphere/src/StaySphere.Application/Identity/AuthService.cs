@@ -298,7 +298,8 @@ public static class UserMapper
 
 public static class EmailTemplates
 {
-    public static string Layout(string heading, string bodyHtml, string? actionUrl = null, string? actionText = null)
+    public static string Layout(string heading, string bodyHtml, string? actionUrl = null, string? actionText = null,
+        string footer = "You are receiving this email because of activity on your StaySphere account.")
     {
         var button = actionUrl is null
             ? string.Empty
@@ -309,7 +310,7 @@ public static class EmailTemplates
               <h1 style="font-size:20px;margin:0 0 16px">{WebUtility.HtmlEncode(heading)}</h1>
               {bodyHtml}
               {button}
-              <p style="color:#64748b;font-size:12px;margin-top:32px">You are receiving this email because of activity on your StaySphere account.</p>
+              <p style="color:#64748b;font-size:12px;margin-top:32px">{WebUtility.HtmlEncode(footer)}</p>
             </div>
             """;
     }

@@ -242,6 +242,31 @@ or 12 months, for all listings or just one. Amounts are shown in the host's pref
 Views and price checks are counted once per visitor (user, or a hashed IP) per listing per day. The host's own visits
 don't count. They are stored as daily counters in `catalog.ListingDailyStats`, with no visitor data kept.
 
+## Cleaning & turnovers
+
+**Host → Cleaning** (`/host/cleaning`) plans a turnover for every checkout, from StaySphere bookings and from stays
+in imported calendars (Airbnb, Booking.com, …). Each listing gets at most one cleaning per day.
+
+- **Schedule:** cleanings grouped by day with the next arrival, how many guests are coming and the window in between.
+  Same-day turnovers shorter than the clean takes are flagged **tight**. The host assigns a cleaner, adds a note, or
+  marks a job done; the page shows open jobs, unassigned jobs, tight turnovers, reported problems and pay per cleaner
+  for the month.
+- **Team:** up to 20 cleaners per host. Cleaners don't need an account. Each gets a **private link**
+  (`/cleaning/{token}`) to copy, renew (the old link stops working) or switch off by removing the cleaner. Their open
+  jobs then become unassigned.
+- **Listing settings:** default cleaner, how long a clean takes, pay per clean, and a checklist of up to 30 tasks. New
+  turnovers pick these up, and so do open ones still on the old default.
+- **The cleaner's page** lists their jobs with the checklist, next arrival and pay, plus buttons to start, mark done
+  (with an optional note) or report a problem. The host is notified in the app and, for problems, by email. The
+  address appears only for jobs within 14 days. An "Add to my calendar" iCal feed lists open jobs. The page isn't indexed
+  and sends no referrer.
+- **Planning** runs when a booking is confirmed or cancelled (`TurnoverPlanningHandler`), every 15 minutes (the
+  `turnovers` job, which also covers imported calendars), and when the host opens the schedule. A cancelled stay
+  cancels its open cleaning, and a new booking for the same checkout day reopens it.
+- **Emails:** one message per cleaner listing new jobs in the next 30 days, and a reminder the day before.
+
+The demo host has two cleaners (Maria Lopes, Tom Reed) and cleaning settings for each published listing.
+
 ## AI listing writer
 
 On the **Description** step of the listing editor, hosts choose **Write it for me**: add a few notes in their own

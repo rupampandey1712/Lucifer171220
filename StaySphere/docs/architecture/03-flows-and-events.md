@@ -225,9 +225,9 @@ property. Commands that need a single consumer (image processing, emails) use de
 | ImageUploaded → queue `image-processing` | Catalog | | | | | | ImageWorker produces ImageProcessed |
 | PricingChanged / AvailabilityChanged | Pricing | | | ✅ | | | cache invalidation |
 | ReservationHeld | Booking | | ✅ funnel | | | ✅ velocity | |
-| ReservationConfirmed / ReservationRequested | Booking | ✅ guest + host | ✅ | ✅ (occupancy) | ✅ | ✅ risky first booking | conversation auto-created |
+| ReservationConfirmed / ReservationRequested | Booking | ✅ guest + host | ✅ | ✅ (occupancy) | ✅ | ✅ risky first booking | conversation auto-created; turnover planned |
 | PropertyPhotoAdded | Catalog | | | | | ✅ copied-photo check | |
-| ReservationCancelled | Booking | ✅ | ✅ | ✅ | ✅ | ✅ rapid-cancel | Payments → refund |
+| ReservationCancelled | Booking | ✅ | ✅ | ✅ | ✅ | ✅ rapid-cancel | Payments → refund; turnover re-planned |
 | ReservationExpired | Booking | ✅ "hold expired" | ✅ | | | | |
 | ReservationCompleted | Booking | ✅ review reminder | ✅ | | ✅ payout eligible | | Reviews enabled |
 | PaymentSucceeded | Payments | ✅ receipt | ✅ | | | | Booking confirms |

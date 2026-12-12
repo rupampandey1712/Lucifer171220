@@ -54,6 +54,9 @@ public interface IAppDbContext
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
     DbSet<MessageTranslation> MessageTranslations { get; }
+    DbSet<Domain.Hosting.Cleaner> Cleaners { get; }
+    DbSet<Domain.Hosting.CleaningSettings> CleaningSettings { get; }
+    DbSet<Domain.Hosting.Turnover> Turnovers { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<SupportTicket> SupportTickets { get; }
     DbSet<Report> Reports { get; }

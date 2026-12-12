@@ -25,6 +25,8 @@ const SupportPage = lazyNamed(() => import('@/features/support/SupportPage'), 'S
 const BecomeHostPage = lazyNamed(() => import('@/features/host/HostPages'), 'BecomeHostPage');
 const HostDashboardPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostDashboardPage');
 const HostPerformancePage = lazyNamed(() => import('@/features/host/Performance'), 'HostPerformancePage');
+const HostCleaningPage = lazyNamed(() => import('@/features/host/Cleaning'), 'HostCleaningPage');
+const CleanerPage = lazyNamed(() => import('@/features/cleaning/CleanerPage'), 'CleanerPage');
 const HostPropertiesPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostPropertiesPage');
 const HostReservationsPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostReservationsPage');
 const HostEarningsPage = lazyNamed(() => import('@/features/host/HostPages'), 'HostEarningsPage');
@@ -72,6 +74,7 @@ export const router = createBrowserRouter([
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },
       { path: '/become-a-host', element: <BecomeHostPage /> },
+      { path: '/cleaning/:token', element: <CleanerPage /> },
       { path: '/book/:id', element: authed(<CheckoutPage />) },
       { path: '/trips', element: authed(<TripsPage />) },
       { path: '/trips/experiences', element: authed(<MyExperienceBookings />) },
@@ -102,6 +105,7 @@ export const router = createBrowserRouter([
           { path: 'properties/:id/arrival', element: <ArrivalGuideEditorPage /> },
           { path: 'properties/:id/calendar-sync', element: <CalendarSyncPage /> },
           { path: 'calendar', element: <HostCalendarPage /> },
+          { path: 'cleaning', element: <HostCleaningPage /> },
           { path: 'reservations', element: <HostReservationsPage /> },
           { path: 'earnings', element: <HostEarningsPage /> },
           { path: 'promotions', element: <HostPromotionsPage /> },
