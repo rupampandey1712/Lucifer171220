@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { setPageTitle } from './a11y';
 
 function setMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -13,7 +14,7 @@ function setMeta(attr: 'name' | 'property', key: string, content: string) {
 /** Client-side SEO metadata for people browsing the SPA. Crawlers get the server-rendered equivalent (nginx → /seo/property/{id}). */
 export function useSeo({ title, description, image, jsonLd }: { title: string; description?: string; image?: string; jsonLd?: object }) {
   useEffect(() => {
-    document.title = `${title} · StaySphere`;
+    setPageTitle(title);
     if (description) {
       setMeta('name', 'description', description);
       setMeta('property', 'og:description', description);

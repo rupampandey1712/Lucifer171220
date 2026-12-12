@@ -8,6 +8,7 @@ import type { CleanerJob, CleanerSchedule } from '@/api/types';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { money } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { usePageTitle } from '@/lib/a11y';
 import { dayLabel, duration, windowLabel } from './format';
 
 /**
@@ -16,6 +17,7 @@ import { dayLabel, duration, windowLabel } from './format';
  */
 export function CleanerPage() {
   const { token = '' } = useParams();
+  usePageTitle('Cleaning schedule');
   const key = ['cleaning', token];
   const schedule = useQuery({ queryKey: key, queryFn: () => api<CleanerSchedule>(`/cleaning/${encodeURIComponent(token)}`), retry: false });
 
@@ -115,7 +117,7 @@ function JobCard({ job: j, token }: { job: CleanerJob; token: string }) {
                 <label className="flex items-start gap-2 text-sm">
                   <input type="checkbox" className="mt-0.5 h-4 w-4" checked={ticked.includes(i)}
                     onChange={(e) => setTicked(e.target.checked ? [...ticked, i] : ticked.filter((x) => x !== i))} />
-                  <span className={clsx(ticked.includes(i) && 'text-slate-400 line-through')}>{item}</span>
+                  <span className={clsx(ticked.includes(i) && 'text-slate-500 line-through')}>{item}</span>
                 </label>
               </li>
             ))}

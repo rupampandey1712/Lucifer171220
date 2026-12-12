@@ -1,8 +1,9 @@
 import { clsx } from 'clsx';
 import { AlertTriangle, CheckCircle2, Info, Loader2, SearchX, Sparkles, Star, X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ApiError } from '@/api/client';
 import { useToasts } from '@/lib/toast';
+import { usePageTitle, useFocusTrap } from '@/lib/a11y';
 
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={clsx('animate-spin', className ?? 'h-5 w-5')} aria-hidden />;
@@ -24,8 +25,8 @@ export function PageLoader() {
 export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 px-6 py-16 text-center animate-fade-in">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">{icon ?? <SearchX className="h-7 w-7" />}</div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden>{icon ?? <SearchX className="h-7 w-7" />}</div>
+      <h2 className="text-lg font-semibold">{title}</h2>
       {description && <p className="mt-1 max-w-md text-sm text-slate-600">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
@@ -49,8 +50,9 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function FieldError({ message }: { message?: string }) {
-  return message ? <p className="mt-1 text-xs text-red-600" role="alert">{message}</p> : null;
+/** Give it an id and point the field's aria-describedby at it, so the error is read with the field. */
+export function FieldError({ message, id }: { message?: string; id?: string }) {
+  return message ? <p id={id} className="mt-1 text-xs text-red-600" role="alert">{message}</p> : null;
 }
 
 export function Rating({ value, count, size = 'sm' }: { value: number; count?: number; size?: 'sm' | 'lg' }) {
@@ -87,22 +89,14 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  // Callers usually pass a new onClose each render; reading it through a ref keeps the effect below from re-running
-  // (and stealing focus from whatever field the user is typing in) on every keystroke.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  const titleId = useId();
+  // Tab stays inside the dialog, Escape closes it, and focus returns to whatever opened it. The trap reads onClose
+  // through a ref, so a new onClose each render doesn't re-run it (and steal focus from the field being typed in).
+  useFocusTrap(ref, open, onClose);
   useEffect(() => {
     if (!open) return;
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current();
-    document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-      prev?.focus();
-    };
+    return () => { document.body.style.overflow = ''; };
   }, [open]);
   if (!open) return null;
   return (
@@ -112,14 +106,14 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
         onMouseDown={(e) => e.stopPropagation()}
         className={clsx('max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-2xl outline-none animate-fade-in sm:rounded-2xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           <button className="rounded-full p-1.5 hover:bg-slate-100" onClick={onClose} aria-label="Close">
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
         <div className="p-5">{children}</div>
@@ -130,17 +124,20 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 
 export function Toaster() {
   const { toasts, dismiss } = useToasts();
+  // Two live regions: errors interrupt (role="alert"), everything else waits its turn (role="status").
+  const render = (kind: 'error' | 'other') => toasts.filter((t) => (t.kind === 'error') === (kind === 'error')).map((t) => (
+    <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl animate-fade-in">
+      {t.kind === 'success' ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden /> : t.kind === 'error' ? <AlertTriangle className="h-5 w-5 shrink-0 text-red-400" aria-hidden /> : <Info className="h-5 w-5 shrink-0 text-sky-400" aria-hidden />}
+      <span className="flex-1">{t.message}</span>
+      <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="opacity-70 hover:opacity-100">
+        <X className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
+  ));
   return (
-    <div className="pointer-events-none fixed bottom-4 left-1/2 z-[2000] flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-4" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className="pointer-events-auto flex items-start gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-xl animate-fade-in">
-          {t.kind === 'success' ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" /> : t.kind === 'error' ? <AlertTriangle className="h-5 w-5 shrink-0 text-red-400" /> : <Info className="h-5 w-5 shrink-0 text-sky-400" />}
-          <span className="flex-1">{t.message}</span>
-          <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ))}
+    <div className="pointer-events-none fixed bottom-4 left-1/2 z-[2000] flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-4">
+      <div role="alert" className="flex flex-col gap-2">{render('error')}</div>
+      <div role="status" className="flex flex-col gap-2">{render('other')}</div>
     </div>
   );
 }
@@ -175,7 +172,8 @@ export function StatCard({ label, value, hint, icon }: { label: string; value: R
   );
 }
 
-export interface Column<T> { header: string; cell: (row: T) => ReactNode; className?: string }
+/** A column with an empty header (row actions) still gets a name for screen readers: "Actions" unless srHeader says otherwise. */
+export interface Column<T> { header: string; cell: (row: T) => ReactNode; className?: string; srHeader?: string }
 
 export function DataTable<T>({ rows, columns, rowKey, empty }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty?: string }) {
   if (rows.length === 0) return <p className="py-10 text-center text-sm text-slate-500">{empty ?? 'No records yet.'}</p>;
@@ -184,9 +182,9 @@ export function DataTable<T>({ rows, columns, rowKey, empty }: { rows: T[]; colu
       <table className="min-w-full divide-y divide-slate-200 text-sm">
         <thead className="bg-slate-50">
           <tr>
-            {columns.map((c) => (
-              <th key={c.header} scope="col" className={clsx('px-4 py-3 text-left font-semibold text-slate-600', c.className)}>
-                {c.header}
+            {columns.map((c, i) => (
+              <th key={c.header || i} scope="col" className={clsx('px-4 py-3 text-left font-semibold text-slate-600', c.className)}>
+                {c.header || <span className="sr-only">{c.srHeader ?? 'Actions'}</span>}
               </th>
             ))}
           </tr>
@@ -194,8 +192,8 @@ export function DataTable<T>({ rows, columns, rowKey, empty }: { rows: T[]; colu
         <tbody className="divide-y divide-slate-100 bg-white">
           {rows.map((r) => (
             <tr key={rowKey(r)} className="hover:bg-slate-50/60">
-              {columns.map((c) => (
-                <td key={c.header} className={clsx('px-4 py-3 align-middle', c.className)}>
+              {columns.map((c, i) => (
+                <td key={c.header || i} className={clsx('px-4 py-3 align-middle', c.className)}>
                   {c.cell(r)}
                 </td>
               ))}
@@ -208,6 +206,7 @@ export function DataTable<T>({ rows, columns, rowKey, empty }: { rows: T[]; colu
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  usePageTitle(title);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

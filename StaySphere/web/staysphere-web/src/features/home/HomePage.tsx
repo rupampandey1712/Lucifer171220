@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, Mountain, Sparkles, Trees, Umbrella, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
+import { usePageTitle } from '@/lib/a11y';
 import { api, toQuery } from '@/api/client';
 import type { DestinationDto, Paged, PropertyCard as Card } from '@/api/types';
 import { PropertyCard, PropertyCardSkeleton } from '@/components/PropertyCard';
@@ -29,6 +30,7 @@ function Rail({ title, subtitle, query, icon }: { title: string; subtitle: strin
 }
 
 export function HomePage() {
+  usePageTitle('Find your next stay');
   const destinations = useQuery({ queryKey: ['destinations'], queryFn: () => api<DestinationDto[]>('/destinations/featured'), staleTime: 10 * 60_000 });
   return (
     <>

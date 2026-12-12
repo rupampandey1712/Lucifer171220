@@ -8,8 +8,8 @@
 | Integration | Testcontainers (MsSql, Redis, Azurite), Respawn | EF mappings, migrations apply cleanly, outbox, inbox, idempotency store, **concurrency**, hold expiry, cache invalidation | every PR |
 | API | `WebApplicationFactory` + Testcontainers | HTTP contracts, ProblemDetails, auth flows, every policy (positive and cross-tenant), rate-limit 429, versioning | every PR |
 | Contract | OpenAPI spec exported in CI; `openapi-typescript` regenerated and `git diff --exit-code`; `oasdiff` breaking-change check against `main` | FE/BE drift, accidental breaking changes | every PR |
-| Frontend unit/component | Vitest, React Testing Library, MSW | components, hooks, forms, error and empty states, a11y with `jest-axe` | every PR |
-| E2E | Playwright (Chromium + mobile viewport) against `docker compose` | J1 book-and-pay, J2 publish listing, J4 cancel, messaging, admin suspend | PR (smoke) + nightly (full) |
+| Frontend unit/component | Vitest, React Testing Library, MSW | components, hooks, forms, error and empty states, keyboard/ARIA behaviour (`src/lib/a11y.test.tsx`) | every PR |
+| E2E | Playwright (Chromium + mobile viewport) against `docker compose` | J1 book-and-pay, J2 publish listing, J4 cancel, messaging, admin suspend; accessibility: `@axe-core/playwright` (WCAG 2.2 AA tags) over public, guest, host and admin pages, plus keyboard-only flows | PR (smoke) + nightly (full) |
 | Performance | k6 | search p95 < 300 ms, booking contention test | nightly / pre-release (staging) |
 | Security | CodeQL, gitleaks, Trivy, OWASP ZAP baseline vs staging | | PR + nightly |
 

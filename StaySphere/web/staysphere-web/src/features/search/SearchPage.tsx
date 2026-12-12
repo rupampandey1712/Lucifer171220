@@ -10,6 +10,7 @@ import { NaturalSearchBox, UnderstoodBanner } from '@/components/NaturalSearchBo
 import { SearchBar } from '@/components/SearchBar';
 import { EmptyState, ErrorState, Modal, Pagination, Skeleton } from '@/components/ui';
 import { humanize, pluralize } from '@/lib/format';
+import { usePageTitle } from '@/lib/a11y';
 
 const MapView = lazy(() => import('@/components/MapView').then((m) => ({ default: m.MapView })));
 
@@ -50,6 +51,9 @@ export function SearchPage() {
     setParams(next);
   };
 
+  const where = params.get('location');
+  const summary = `${pluralize(result.data?.totalCount ?? 0, 'stay')}${where ? ` in ${where}` : ''}`;
+  usePageTitle(where ? `Stays in ${where}` : 'Search stays');
   const carry = toQuery({ checkIn: params.get('checkIn'), checkOut: params.get('checkOut'), guests: params.get('guests') });
   const points = (result.data?.items ?? []).filter((p) => p.latitude != null).map((p) => ({ id: p.id, lat: p.latitude!, lng: p.longitude!, price: p.nightlyPrice, currency: p.currency, title: p.title, image: p.imageUrls[0] }));
   const activeFilters = ['minPrice', 'maxPrice', 'bedrooms', 'beds', 'bathrooms', 'minRating', 'instantBook', 'petsAllowed', 'roomType', 'hasTour'].filter((k) => params.get(k)).length + params.getAll('amenities').length + params.getAll('propertyTypes').length + params.getAll('tags').length;
@@ -89,10 +93,12 @@ export function SearchPage() {
 
       <UnderstoodBanner />
       <div className="container-page grid gap-8 py-6 lg:grid-cols-[1fr_minmax(380px,40%)]">
-        <section className={clsx(showMap && 'hidden lg:block')} aria-live="polite">
-          <p className="mb-4 text-sm font-medium text-slate-700">
-            {result.isLoading ? <Skeleton className="h-4 w-40" /> : `${pluralize(result.data?.totalCount ?? 0, 'stay')}${params.get('location') ? ` in ${params.get('location')}` : ''}`}
-          </p>
+        <section className={clsx(showMap && 'hidden lg:block')}>
+          <h1 className="mb-4 text-sm font-medium text-slate-700">
+            {result.isLoading ? <><Skeleton className="h-4 w-40" /><span className="sr-only">Searching stays…</span></> : summary}
+          </h1>
+          {/* Results change without a page load; say how many there are now (the heading itself isn't a live region). */}
+          <p className="sr-only" role="status">{result.isLoading || result.isFetching ? '' : summary}</p>
           {result.isError ? <ErrorState error={result.error} onRetry={() => result.refetch()} />
             : result.isLoading ? <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <PropertyCardSkeleton key={i} />)}</div>
             : result.data!.items.length === 0 ? (
@@ -106,7 +112,7 @@ export function SearchPage() {
             ) : (
               <>
                 <div className={clsx('grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3', result.isFetching && 'opacity-70 transition')}>
-                  {result.data!.items.map((p) => <PropertyCard key={p.id} property={p} query={carry} highlighted={hovered === p.id} onHover={setHovered} />)}
+                  {result.data!.items.map((p) => <PropertyCard key={p.id} property={p} query={carry} highlighted={hovered === p.id} onHover={setHovered} headingLevel={2} />)}
                 </div>
                 <Pagination page={result.data!.page} totalPages={Math.ceil(result.data!.totalCount / result.data!.pageSize)} onChange={(p) => update({ page: String(p) })} />
               </>

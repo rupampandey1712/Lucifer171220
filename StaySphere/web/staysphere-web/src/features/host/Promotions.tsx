@@ -97,25 +97,25 @@ export function PromotionsManager({ scope }: { scope: 'host' | 'admin' }) {
 
       <Modal open={open} onClose={() => setOpen(false)} title="New promotion">
         <form className="space-y-4" onSubmit={form.handleSubmit((v) => create.mutate(v))} noValidate>
-          <div><label className="label" htmlFor="promo-name">Name</label><input id="promo-name" className="input" {...form.register('name')} placeholder="Early bird summer deal" /><FieldError message={err('name')} /></div>
+          <div><label className="label" htmlFor="promo-name">Name</label><input id="promo-name" aria-invalid={!!err('name')} aria-describedby={err('name') ? 'promo-name-error' : undefined} className="input" {...form.register('name')} placeholder="Early bird summer deal" /><FieldError id="promo-name-error" message={err('name')} /></div>
           <div><label className="label" htmlFor="promo-kind">Type</label>
             <select id="promo-kind" className="input" {...form.register('kind')}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label" htmlFor="promo-percent">Discount (%)</label><input id="promo-percent" type="number" className="input" {...form.register('percentOff')} /><FieldError message={err('percentOff')} /></div>
-            <div><label className="label" htmlFor="promo-end">Bookable until</label><input id="promo-end" type="date" className="input" {...form.register('validTo')} /><FieldError message={err('validTo')} /></div>
+            <div><label className="label" htmlFor="promo-percent">Discount (%)</label><input id="promo-percent" aria-invalid={!!err('percentOff')} aria-describedby={err('percentOff') ? 'promo-percent-error' : undefined} type="number" className="input" {...form.register('percentOff')} /><FieldError id="promo-percent-error" message={err('percentOff')} /></div>
+            <div><label className="label" htmlFor="promo-end">Bookable until</label><input id="promo-end" aria-invalid={!!err('validTo')} aria-describedby={err('validTo') ? 'promo-end-error' : undefined} type="date" className="input" {...form.register('validTo')} /><FieldError id="promo-end-error" message={err('validTo')} /></div>
           </div>
           {(kind === 'EarlyBird' || kind === 'LastMinute') && (
             <div><label className="label" htmlFor="promo-days">{kind === 'EarlyBird' ? 'Booked at least this many days ahead' : 'Stay starts within this many days'}</label>
-              <input id="promo-days" type="number" className="input" {...form.register('days', { setValueAs: emptyToUndefined })} /><FieldError message={err('days')} /></div>
+              <input id="promo-days" aria-invalid={!!err('days')} aria-describedby={err('days') ? 'promo-days-error' : undefined} type="number" className="input" {...form.register('days', { setValueAs: emptyToUndefined })} /><FieldError id="promo-days-error" message={err('days')} /></div>
           )}
           {kind === 'LongStay' && (
             <div><label className="label" htmlFor="promo-nights">Minimum nights</label>
-              <input id="promo-nights" type="number" className="input" {...form.register('minNights', { setValueAs: emptyToUndefined })} /><FieldError message={err('minNights')} /></div>
+              <input id="promo-nights" aria-invalid={!!err('minNights')} aria-describedby={err('minNights') ? 'promo-nights-error' : undefined} type="number" className="input" {...form.register('minNights', { setValueAs: emptyToUndefined })} /><FieldError id="promo-nights-error" message={err('minNights')} /></div>
           )}
           {kind === 'FlashSale' && (
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label" htmlFor="promo-start">Stays starting from</label><input id="promo-start" type="date" className="input" {...form.register('stayStart')} /></div>
-              <div><label className="label" htmlFor="promo-stay-end">until</label><input id="promo-stay-end" type="date" className="input" {...form.register('stayEnd')} /><FieldError message={err('stayEnd')} /></div>
+              <div><label className="label" htmlFor="promo-stay-end">until</label><input id="promo-stay-end" aria-invalid={!!err('stayEnd')} aria-describedby={err('stayEnd') ? 'promo-stay-end-error' : undefined} type="date" className="input" {...form.register('stayEnd')} /><FieldError id="promo-stay-end-error" message={err('stayEnd')} /></div>
             </div>
           )}
           {scope === 'host' && (

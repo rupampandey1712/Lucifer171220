@@ -23,7 +23,7 @@ export function NotificationsPage() {
             {list.data!.items.map((n) => (
               <li key={n.id}>
                 <Link to={n.link ?? '#'} onClick={() => !n.isRead && readOne(n.id)} className={clsx('flex gap-4 px-5 py-4 hover:bg-slate-50', !n.isRead && 'bg-brand-50/40')}>
-                  <span className={clsx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', n.isRead ? 'bg-transparent' : 'bg-coral-500')} aria-label={n.isRead ? undefined : 'Unread'} />
+                  <span className={clsx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', n.isRead ? 'bg-transparent' : 'bg-coral-600')} aria-label={n.isRead ? undefined : 'Unread'} />
                   <div className="flex-1"><p className="font-semibold">{n.title}</p><p className="text-sm text-slate-600">{n.body}</p></div>
                   <span className="shrink-0 text-xs text-slate-500">{relativeTime(n.createdAt)}</span>
                 </Link>

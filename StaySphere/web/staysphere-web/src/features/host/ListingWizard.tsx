@@ -9,6 +9,7 @@ import { GuestSelector } from '@/components/SearchBar';
 import { ErrorState, PageLoader, Skeleton, SafeImg } from '@/components/ui';
 import { humanize, money } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { usePageTitle } from '@/lib/a11y';
 import { HostCalendar } from './HostCalendar';
 import { ListingWriterPanel } from './ListingWriter';
 
@@ -105,9 +106,19 @@ function WizardFrame({ step, children, onNext, onBack, nextLabel, busy, saveStat
         <span>Step {step + 1} of {STEPS.length} · {STEPS[step]}</span>
         <span aria-live="polite">{saveState === 'saving' ? <span className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Saving…</span> : saveState === 'saved' ? <span className="flex items-center gap-1 text-emerald-700"><Check className="h-3 w-3" /> Draft saved</span> : saveState === 'error' ? <span className="text-red-600">Not saved</span> : null}</span>
       </div>
-      <div className="mb-8 flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
-        {STEPS.map((s, i) => <button key={s} type="button" title={s} disabled={!onJump} onClick={() => onJump?.(i)} className={clsx('h-1.5 flex-1 rounded-full transition', i <= step ? 'bg-slate-900' : 'bg-slate-200')} aria-label={`Go to ${s}`} />)}
-      </div>
+      <nav aria-label="Listing steps" className="mb-8">
+        <ol className="flex gap-1">
+          {STEPS.map((s, i) => (
+            <li key={s} className="flex flex-1">
+              {/* Thin bars visually; a 24px-tall hit area for pointers and a full name for screen readers. */}
+              <button type="button" title={s} disabled={!onJump} onClick={() => onJump?.(i)} aria-current={i === step ? 'step' : undefined}
+                aria-label={`Step ${i + 1}: ${s}${i < step ? ' (done)' : ''}`} className="group flex h-6 flex-1 items-center disabled:cursor-default">
+                <span className={clsx('h-1.5 w-full rounded-full transition', i <= step ? 'bg-slate-900' : 'bg-slate-200 group-enabled:group-hover:bg-slate-300')} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <div className="min-h-[50vh] animate-fade-in">{children}</div>
       <div className="sticky bottom-0 mt-10 flex justify-between border-t border-slate-200 bg-white py-4">
         {onBack ? <button className="btn-ghost underline" onClick={onBack}>Back</button> : <span />}
@@ -118,6 +129,7 @@ function WizardFrame({ step, children, onNext, onBack, nextLabel, busy, saveStat
 }
 
 function H({ title, sub }: { title: string; sub?: string }) {
+  usePageTitle(title);
   return <div className="mb-6"><h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>{sub && <p className="mt-1 text-slate-600">{sub}</p>}</div>;
 }
 
@@ -331,7 +343,7 @@ function PublishStep({ p }: { p: PropertyDetail }) {
   return (
     <>
       <H title={p.status === 'Published' ? 'Your listing is live' : ready ? "You're ready to publish!" : 'Almost there'} sub={ready ? 'Publishing makes your listing searchable immediately.' : 'Complete these items to publish:'} />
-      <ul className="space-y-3">{checks.map(([label, ok]) => <li key={label} className="flex items-center gap-3"><span className={clsx('flex h-6 w-6 items-center justify-center rounded-full', ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400')}><Check className="h-4 w-4" /></span><span className={ok ? '' : 'text-slate-500'}>{label}</span></li>)}</ul>
+      <ul className="space-y-3">{checks.map(([label, ok]) => <li key={label} className="flex items-center gap-3"><span className={clsx('flex h-6 w-6 items-center justify-center rounded-full', ok ? 'bg-emerald-100 text-emerald-700' : 'border-2 border-dashed border-slate-400')} aria-hidden>{ok && <Check className="h-4 w-4" />}</span><span className={ok ? '' : 'text-slate-600'}><span className="sr-only">{ok ? 'Done: ' : 'To do: '}</span>{label}</span></li>)}</ul>
     </>
   );
 }

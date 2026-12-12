@@ -10,6 +10,7 @@ import type { AuthResponse } from '@/api/types';
 import { FieldError, Spinner } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { toast } from '@/lib/toast';
+import { usePageTitle } from '@/lib/a11y';
 
 const password = z.string().min(10, 'At least 10 characters').regex(/[A-Z]/, 'Add an uppercase letter').regex(/[a-z]/, 'Add a lowercase letter').regex(/[0-9]/, 'Add a digit');
 
@@ -24,6 +25,7 @@ export function applyServerErrors<T extends FieldValues>(error: unknown, setErro
 }
 
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
+  usePageTitle(title);
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
@@ -72,13 +74,13 @@ export function LoginPage() {
         {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
         <div>
           <label className="label" htmlFor="email">Email</label>
-          <input id="email" type="email" autoComplete="email" className="input" {...register('email')} aria-invalid={!!errors.email} />
-          <FieldError message={errors.email?.message} />
+          <input id="email" aria-invalid={!!errors.email?.message} aria-describedby={errors.email?.message ? 'email-error' : undefined} type="email" autoComplete="email" className="input" {...register('email')} />
+          <FieldError id="email-error" message={errors.email?.message} />
         </div>
         <div>
           <div className="flex justify-between"><label className="label" htmlFor="password">Password</label><Link to="/forgot-password" className="text-sm text-brand-700">Forgot?</Link></div>
-          <input id="password" type="password" autoComplete="current-password" className="input" {...register('password')} aria-invalid={!!errors.password} />
-          <FieldError message={errors.password?.message} />
+          <input id="password" aria-invalid={!!errors.password?.message} aria-describedby={errors.password?.message ? 'password-error' : undefined} type="password" autoComplete="current-password" className="input" {...register('password')} />
+          <FieldError id="password-error" message={errors.password?.message} />
         </div>
         <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting && <Spinner className="h-4 w-4" />} Log in</button>
       </form>
@@ -123,18 +125,18 @@ export function RegisterPage() {
         {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
         <div>
           <label className="label" htmlFor="displayName">Name</label>
-          <input id="displayName" autoComplete="name" className="input" {...register('displayName')} />
-          <FieldError message={errors.displayName?.message} />
+          <input id="displayName" aria-invalid={!!errors.displayName?.message} aria-describedby={errors.displayName?.message ? 'displayName-error' : undefined} autoComplete="name" className="input" {...register('displayName')} />
+          <FieldError id="displayName-error" message={errors.displayName?.message} />
         </div>
         <div>
           <label className="label" htmlFor="email">Email</label>
-          <input id="email" type="email" autoComplete="email" className="input" {...register('email')} />
-          <FieldError message={errors.email?.message} />
+          <input id="email" aria-invalid={!!errors.email?.message} aria-describedby={errors.email?.message ? 'email-error' : undefined} type="email" autoComplete="email" className="input" {...register('email')} />
+          <FieldError id="email-error" message={errors.email?.message} />
         </div>
         <div>
           <label className="label" htmlFor="password">Password</label>
-          <input id="password" type="password" autoComplete="new-password" className="input" {...register('password')} />
-          <FieldError message={errors.password?.message} />
+          <input id="password" aria-invalid={!!errors.password?.message} aria-describedby={errors.password?.message ? 'password-error' : undefined} type="password" autoComplete="new-password" className="input" {...register('password')} />
+          <FieldError id="password-error" message={errors.password?.message} />
           <p className="mt-1 text-xs text-slate-500">10+ characters with upper- and lowercase letters and a number.</p>
         </div>
         <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting && <Spinner className="h-4 w-4" />} Sign up</button>
@@ -185,8 +187,8 @@ export function ResetPasswordPage() {
     <AuthShell title="Choose a new password">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
-        <div><label className="label" htmlFor="np">New password</label><input id="np" type="password" className="input" {...register('newPassword')} /><FieldError message={errors.newPassword?.message} /></div>
-        <div><label className="label" htmlFor="cp">Confirm password</label><input id="cp" type="password" className="input" {...register('confirm')} /><FieldError message={errors.confirm?.message} /></div>
+        <div><label className="label" htmlFor="np">New password</label><input id="np" aria-invalid={!!errors.newPassword?.message} aria-describedby={errors.newPassword?.message ? 'np-error' : undefined} type="password" className="input" {...register('newPassword')} /><FieldError id="np-error" message={errors.newPassword?.message} /></div>
+        <div><label className="label" htmlFor="cp">Confirm password</label><input id="cp" aria-invalid={!!errors.confirm?.message} aria-describedby={errors.confirm?.message ? 'cp-error' : undefined} type="password" className="input" {...register('confirm')} /><FieldError id="cp-error" message={errors.confirm?.message} /></div>
         <button className="btn-primary w-full" disabled={isSubmitting}>Update password</button>
       </form>
     </AuthShell>

@@ -15,6 +15,8 @@
   --color-brand-900: #134e4a;
   --color-coral-400: #fb7185;
   --color-coral-500: #f43f5e;
+  /* White text needs 4.5:1: badges and accent buttons use 600 (4.7:1), not 500 (3.7:1). */
+  --color-coral-600: #e11d48;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -12px rgb(15 23 42 / 0.18);
   --animate-fade-in: fade-in 0.25s ease-out;
   @keyframes fade-in {
@@ -26,16 +28,31 @@
 @layer base {
   html { scroll-behavior: smooth; }
   :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  /* Fields drawn without their own border (search bar, booking dates) show focus on the field's container instead. */
+  .focus-ring-within:focus-within { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
   input, select, textarea { font: inherit; }
+  /* Headings and the main region are focused programmatically after navigation; they don't need a ring. */
+  [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+}
+
+/* People who ask for less motion get none: no animations, transitions, smooth scrolling or hover zoom. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
 @utility btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800 shadow-sm; }
-@utility btn-accent { @apply btn bg-gradient-to-r from-coral-500 to-pink-500 text-white hover:brightness-105 shadow-sm; }
+@utility btn-accent { @apply btn bg-gradient-to-r from-coral-600 to-pink-600 text-white hover:brightness-110 shadow-sm; }
 @utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50; }
 @utility btn-ghost { @apply btn text-slate-700 hover:bg-slate-100; }
 @utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none; }
+@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none aria-[invalid=true]:border-red-500; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
 @utility card { @apply rounded-2xl border border-slate-200 bg-white shadow-card; }
 @utility chip { @apply inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:border-slate-900 transition; }

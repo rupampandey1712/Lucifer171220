@@ -10,6 +10,7 @@ import type { CancellationPreview, Paged, PaymentDto, ReservationDto } from '@/a
 import { EmptyState, ErrorState, Modal, PageHeader, PageLoader, Skeleton, Spinner, StatusBadge, SafeImg } from '@/components/ui';
 import { dateTime, money, pluralize, prettyDate, stayLabel } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { usePageTitle } from '@/lib/a11y';
 
 export { tokenizeTestCard } from '@/lib/tokenize';
 import { tokenizeTestCard } from '@/lib/tokenize';
@@ -74,6 +75,8 @@ export function CheckoutPage() {
     },
   });
 
+  const status = reservation.data?.status;
+  usePageTitle(status === 'AwaitingApproval' ? 'Request sent' : status === 'Confirmed' ? 'Booking confirmed' : status ? 'Confirm and pay' : undefined);
   if (reservation.isLoading) return <PageLoader />;
   if (reservation.isError) return <div className="container-page py-16"><ErrorState error={reservation.error} /></div>;
   const r = reservation.data!;

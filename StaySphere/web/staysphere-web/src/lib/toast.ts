@@ -15,7 +15,8 @@ export const useToasts = create<ToastState>((set) => ({
   push: (kind, message) => {
     const id = ++seq;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, kind, message }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 5000);
+    // Errors stay longer: they matter more and take longer to read (and every toast can be dismissed sooner).
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), kind === 'error' ? 10_000 : 5000);
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));

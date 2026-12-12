@@ -10,10 +10,12 @@ import { useAuthStore } from '@/lib/auth-store';
 import { relativeTime } from '@/lib/format';
 import { invokeRealtime, onRealtime } from '@/lib/realtime';
 import { toast } from '@/lib/toast';
+import { usePageTitle } from '@/lib/a11y';
 import { languageName, mayNeedTranslation, useAutoTranslate, useMessageTranslations, useTranslationOptions, type TranslationState } from './translation';
 
 export function MessagesPage() {
   const { conversationId } = useParams();
+  usePageTitle('Messages');
   const conversations = useQuery({ queryKey: ['conversations'], queryFn: () => api<ConversationDto[]>('/conversations') });
   const active = conversations.data?.find((c) => c.id === conversationId);
 
@@ -36,7 +38,7 @@ export function MessagesPage() {
                         <p className="truncate text-xs text-slate-500">{c.propertyTitle}</p>
                         <p className={clsx('truncate text-sm', c.unreadCount ? 'font-semibold text-slate-900' : 'text-slate-600')}>{c.lastMessage}</p>
                       </div>
-                      {c.unreadCount > 0 && <span className="self-center rounded-full bg-coral-500 px-2 text-xs font-bold text-white">{c.unreadCount}</span>}
+                      {c.unreadCount > 0 && <span className="self-center rounded-full bg-coral-600 px-2 text-xs font-bold text-white">{c.unreadCount}</span>}
                     </Link>
                   </li>
                 ))}
@@ -170,7 +172,7 @@ function Chat({ conversationId, conversation }: { conversationId: string; conver
                   <TranslationControls state={translation} translated={translated} original={original} sourceName={languageName(translated?.sourceLanguage ?? m.language, options.data)}
                     onTranslate={() => translations.request([m.id])} onToggle={() => toggleOriginal(m.id)} />
                 )}
-                <p className={clsx('mt-1 flex items-center justify-end gap-1 text-[10px]', mine ? 'text-teal-100' : 'text-slate-400')}>
+                <p className={clsx('mt-1 flex items-center justify-end gap-1 text-[10px]', mine ? 'text-teal-100' : 'text-slate-500')}>
                   {relativeTime(m.sentAt)} {mine && (m.isRead ? <CheckCheck className="h-3 w-3" aria-label="Read" /> : <Check className="h-3 w-3" aria-label="Sent" />)}
                 </p>
               </div>

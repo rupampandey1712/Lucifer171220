@@ -12,7 +12,7 @@ test('a host writes a listing with the AI listing writer', async ({ page }) => {
   await page.getByRole('button', { name: 'Cabin', exact: true }).click();
   await page.getByRole('button', { name: 'Create draft' }).click();
   await expect(page).toHaveURL(/\/edit\?step=1/);
-  await page.getByRole('button', { name: 'Go to Description' }).click();
+  await page.getByRole('button', { name: /^Step \d+: Description/ }).click();
 
   await page.getByLabel(/What makes your place special/).fill('Wood-panelled living room\nForest trails from the door');
   await page.getByRole('radio', { name: 'Professional' }).check({ force: true });

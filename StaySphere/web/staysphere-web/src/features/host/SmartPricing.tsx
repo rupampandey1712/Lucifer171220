@@ -11,7 +11,7 @@ import { money } from '@/lib/format';
 import { toast } from '@/lib/toast';
 
 function Impact({ value }: { value: number }) {
-  if (value === 0) return <span className="text-xs text-slate-400">info</span>;
+  if (value === 0) return <span className="text-xs text-slate-500">info</span>;
   const up = value > 0;
   return (
     <span className={clsx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', up ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800')}>
@@ -99,7 +99,7 @@ export function SmartPricingPage() {
           const heat = d.suggested == null || hi === lo ? 0 : (d.suggested - lo) / (hi - lo);
           return (
             <li key={d.date} title={d.note ?? undefined}
-              className={clsx('rounded-lg p-1.5 text-center text-xs', d.booked ? 'bg-slate-100 text-slate-400' : 'text-slate-900')}
+              className={clsx('rounded-lg p-1.5 text-center text-xs', d.booked ? 'bg-slate-100 text-slate-500' : 'text-slate-900')}
               style={d.booked ? undefined : { backgroundColor: `rgba(13, 148, 136, ${0.08 + heat * 0.32})` }}>
               <span className="block text-[10px] text-slate-500">{format(parseISO(d.date), 'EEE d MMM')}</span>
               <span className="font-semibold">{d.booked ? 'Booked' : money(d.suggested!, s.currency, true)}</span>

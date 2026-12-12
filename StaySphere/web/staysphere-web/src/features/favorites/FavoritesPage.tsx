@@ -14,7 +14,7 @@ export function FavoritesPage() {
       {favorites.isLoading ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <PropertyCardSkeleton key={i} />)}</div>
         : favorites.isError ? <ErrorState error={favorites.error} onRetry={() => favorites.refetch()} />
         : favorites.data!.length === 0 ? <EmptyState icon={<Heart className="h-7 w-7" />} title="You haven't saved any stays yet." description="Tap the heart on any listing to save it here." action={<Link to="/search" className="btn-primary">Explore stays</Link>} />
-        : <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">{favorites.data!.map((p) => <PropertyCard key={p.id} property={p} />)}</div>}
+        : <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">{favorites.data!.map((p) => <PropertyCard key={p.id} property={p} headingLevel={2} />)}</div>}
     </div>
   );
 }

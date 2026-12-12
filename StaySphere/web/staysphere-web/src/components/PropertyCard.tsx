@@ -7,7 +7,9 @@ import { humanize, money } from '@/lib/format';
 import { useFavorites } from '@/lib/hooks';
 import { AiImageBadge, Rating, SafeImg, Skeleton } from './ui';
 
-export function PropertyCard({ property, query, highlighted, onHover }: { property: Card; query?: string; highlighted?: boolean; onHover?: (id: string | null) => void }) {
+/** headingLevel keeps the outline in order: 2 when the cards sit right under the page's h1, 3 under a section heading. */
+export function PropertyCard({ property, query, highlighted, onHover, headingLevel = 3 }: { property: Card; query?: string; highlighted?: boolean; onHover?: (id: string | null) => void; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const [index, setIndex] = useState(0);
   const { isSaved, toggle } = useFavorites();
   const images = property.imageUrls.length ? property.imageUrls : ['https://picsum.photos/seed/placeholder/800/600'];
@@ -60,7 +62,7 @@ export function PropertyCard({ property, query, highlighted, onHover }: { proper
       </div>
       <Link to={href} className="mt-3 block">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-1 font-semibold">{property.city}, {property.country}</h3>
+          <Heading className="line-clamp-1 font-semibold">{property.city}, {property.country}</Heading>
           <Rating value={property.ratingAverage} count={property.reviewCount} />
         </div>
         <p className="line-clamp-1 text-sm text-slate-600">{property.title}</p>

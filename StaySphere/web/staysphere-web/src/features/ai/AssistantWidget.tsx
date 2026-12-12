@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Bot, Send, Sparkles, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { AgentInfo, AssistantReply, ConfirmActionResult } from '@/api/types';
@@ -53,6 +53,17 @@ export function AssistantWidget() {
     setTurns([{ role: 'assistant', text: GREETINGS[key] ?? GREETINGS.travel }]);
   };
   const bottom = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // A non-modal dialog: the page stays usable behind it, but opening moves focus to the message field and Escape
+  // closes it and puts focus back on the button.
+  useEffect(() => { if (open) field.current?.focus(); }, [open]);
+  const onDialogKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    setOpen(false);
+    toggle.current?.focus();
+  };
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }); }, [turns]);
 
   const send = useMutation({
@@ -81,26 +92,27 @@ export function AssistantWidget() {
 
   return (
     <>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Open AI travel assistant"
+      <button ref={toggle} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={open ? 'ai-assistant' : undefined}
+        aria-label={open ? 'Close AI assistant' : 'Ask AI travel assistant'}
         className="fixed right-5 bottom-5 z-[900] flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-700 to-teal-500 px-5 py-3.5 font-semibold text-white shadow-2xl transition hover:scale-105">
-        {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />} <span className="hidden sm:inline">{open ? 'Close' : 'Ask AI'}</span>
+        {open ? <X className="h-5 w-5" aria-hidden /> : <Sparkles className="h-5 w-5" aria-hidden />} <span className="hidden sm:inline">{open ? 'Close' : 'Ask AI'}</span>
       </button>
       {open && (
-        <section role="dialog" aria-label="AI travel assistant" className="fixed right-5 bottom-24 z-[900] flex h-[min(640px,75vh)] w-[min(420px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl animate-fade-in">
+        <section id="ai-assistant" role="dialog" aria-label="AI travel assistant" onKeyDown={onDialogKey} className="fixed right-5 bottom-24 z-[900] flex h-[min(640px,75vh)] w-[min(420px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl animate-fade-in">
           <header className="flex items-center gap-3 bg-gradient-to-r from-brand-800 to-brand-600 px-5 py-4 text-white">
-            <Bot className="h-6 w-6" /><div><p className="font-semibold">{currentAgent?.displayName ?? 'Travel assistant'}</p><p className="text-xs text-teal-100">{currentAgent?.description ?? 'Answers from live listings · never books without your OK'}</p></div>
+            <Bot className="h-6 w-6" aria-hidden /><div><p className="font-semibold">{currentAgent?.displayName ?? 'Travel assistant'}</p><p className="text-xs text-teal-100">{currentAgent?.description ?? 'Answers from live listings · never books without your OK'}</p></div>
           </header>
           {agents.data && agents.data.length > 1 && (
-            <div role="tablist" aria-label="Choose an assistant" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 py-2">
+            <div role="group" aria-label="Choose an assistant" className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 py-2">
               {agents.data.map((a) => (
-                <button key={a.key} role="tab" aria-selected={a.key === agent} onClick={() => switchAgent(a.key)}
+                <button key={a.key} aria-pressed={a.key === agent} onClick={() => switchAgent(a.key)}
                   className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-medium', a.key === agent ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}>
                   {a.displayName}
                 </button>
               ))}
             </div>
           )}
-          <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4" role="log" aria-label="Conversation">
             {turns.map((t, i) => (
               <div key={i} className={clsx('flex', t.role === 'user' ? 'justify-end' : 'justify-start')}>
                 <div className={clsx('max-w-[90%] rounded-2xl px-4 py-2.5 text-sm', t.role === 'user' ? 'rounded-br-md bg-slate-900 text-white' : 'rounded-bl-md bg-slate-100')}>
@@ -129,19 +141,19 @@ export function AssistantWidget() {
                       ) : <Link to="/login" className="btn-primary mt-2 !py-1.5 text-xs">Log in to book</Link>}
                     </div>
                   )}
-                  {t.reply && t.reply.toolsUsed.length > 0 && <p className="mt-2 text-[10px] text-slate-400">tools: {t.reply.toolsUsed.join(', ')} · {t.reply.provider}</p>}
+                  {t.reply && t.reply.toolsUsed.length > 0 && <p className="mt-2 text-[10px] text-slate-600">tools: {t.reply.toolsUsed.join(', ')} · {t.reply.provider}</p>}
                 </div>
               </div>
             ))}
-            {send.isPending && <div className="flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-4 w-4" /> Searching listings…</div>}
+            {send.isPending && <div className="flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-4 w-4" /> <span role="status">Searching listings…</span></div>}
             {turns.length === 1 && (
               <div className="flex flex-wrap gap-2">{(AGENT_SUGGESTIONS[agent] ?? SUGGESTIONS).map((s) => <button key={s} className="rounded-full border border-slate-200 px-3 py-1.5 text-left text-xs hover:bg-slate-50" onClick={() => submit(s)}>{s}</button>)}</div>
             )}
             <div ref={bottom} />
           </div>
           <form className="flex gap-2 border-t border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); submit(input); }}>
-            <input className="input" placeholder="e.g. Cabin in Banff for 2, 2027-01-10 to 2027-01-14" value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} aria-label="Message the assistant" />
-            <button className="btn-primary" disabled={!input.trim() || send.isPending} aria-label="Send"><Send className="h-4 w-4" /></button>
+            <input ref={field} className="input" placeholder="e.g. Cabin in Banff for 2, 2027-01-10 to 2027-01-14" value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} aria-label="Message the assistant" />
+            <button className="btn-primary" disabled={!input.trim() || send.isPending} aria-label="Send"><Send className="h-4 w-4" aria-hidden /></button>
           </form>
         </section>
       )}

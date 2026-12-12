@@ -42,7 +42,7 @@ export function NaturalSearchBox({ variant = 'hero' }: { variant?: 'hero' | 'com
 
   return (
     <div className={clsx('w-full', hero ? 'max-w-3xl' : 'max-w-2xl')}>
-      <form className={clsx('flex items-center gap-2 rounded-full border bg-white pl-4 shadow-sm', hero ? 'border-white/40 py-1.5 pr-1.5' : 'border-slate-200 py-1 pr-1')}
+      <form className={clsx('focus-ring-within flex items-center gap-2 rounded-full border bg-white pl-4 shadow-sm', hero ? 'border-white/40 py-1.5 pr-1.5' : 'border-slate-200 py-1 pr-1')}
         onSubmit={(e) => { e.preventDefault(); submit(); }} role="search">
         <Sparkles className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
         <input className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900 outline-none placeholder:text-slate-500"

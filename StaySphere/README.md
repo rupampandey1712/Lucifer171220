@@ -275,6 +275,31 @@ opens in its own window and has shortcuts to Search, Trips and Messages.
 - The dev server (`npm run dev`) runs without a service worker. Use `npm run build && npx vite preview` or Docker to try
   the PWA.
 
+## Accessibility
+
+The target is **WCAG 2.2 AA**. `e2e/accessibility.spec.ts` runs [axe-core](https://github.com/dequelabs/axe-core) over
+28 pages as a visitor, guest, host and admin and fails on any violation. It also checks the keyboard behaviour that
+axe can't judge. What's in place:
+
+- **Navigation:** a skip link; every page sets its tab title (`Trips · StaySphere`). After an in-app navigation, a
+  polite live region announces the new title and focus moves to the page's `h1` (`RouteAnnouncer` in `src/lib/a11y.tsx`).
+  Picking a conversation in Messages doesn't move focus.
+- **Keyboard:** dialogs keep Tab inside, close with Escape and return focus to the button that opened them
+  (`useFocusTrap`). The account menu follows the menu-button pattern: arrow keys, Home/End and Escape. The destination
+  field is an ARIA combobox: arrow keys move through suggestions, Enter picks one, Escape closes the list. The AI
+  assistant opens with focus in its message field and closes with Escape. The listing wizard's steps are a labelled
+  list of buttons, with `aria-current="step"` on the current one.
+- **Screen readers:** form errors are tied to their fields with `aria-invalid` and `aria-describedby`. Error toasts use
+  `role="alert"` and stay for 10 s; other toasts use `role="status"`. Search result counts are announced. Messages
+  carry `lang` for their language, or the translation's language. Table action columns have hidden header names.
+  Decorative icons are hidden.
+- **Visual:** text meets 4.5:1 contrast (muted text is `slate-500` or darker; coral badges use `coral-600`), and
+  focus outlines are visible on every control, including composite fields. Turning on *reduce motion* in the OS stops
+  animations, transitions and smooth scrolling.
+
+Automated checks catch only part of the problem. Before a release, try new screens with only a keyboard, at 200% zoom,
+and with a screen reader (VoiceOver or NVDA).
+
 ## Cleaning & turnovers
 
 **Host → Cleaning** (`/host/cleaning`) plans a turnover for every checkout, from StaySphere bookings and from stays
@@ -446,9 +471,9 @@ cd web/staysphere-web && npm ci && npm run dev # http://localhost:5173 (proxies 
 | Unit (82) | `dotnet test tests/StaySphere.UnitTests` | Pricing, cancellation policies, reservation state machine, value objects, validators, PII redaction, request-to-book and payout rules, AI provider selection |
 | Architecture (6) | `dotnet test tests/StaySphere.ArchitectureTests` | Layer and module boundaries; controllers can't touch the DB; AI tools can't reach infrastructure |
 | Integration (65) | `dotnet test tests/StaySphere.IntegrationTests` | Real SQL Server via Testcontainers. **20 concurrent bookings → exactly one wins**; duplicate webhook → one capture; idempotent reservations; hold expiry; refunds through the event pipeline; authorization (403/404); review rules; AI confirmation gate; host accept (capture) / decline (void) / expiry; **concurrent payout requests → exactly one payout**; failed transfers reversed in the ledger; the Agent Framework agent calling real tools through the Gemini SDK and an OpenAI-compatible (Foundry Local) client against stub models |
-| Frontend (18) | `cd web/staysphere-web && npm test` | Components, API client (refresh single-flight, ProblemDetails), card tokenization |
+| Frontend (96) | `cd web/staysphere-web && npm test` | Components, API client (refresh single-flight, ProblemDetails), card tokenization, keyboard and ARIA behaviour (focus trap, route announcer, combobox) |
 | Black-box API (9) | `STAYSPHERE_API_URL=http://localhost:5173 dotnet test tests/StaySphere.ApiTests` (stack running; skipped otherwise) | HTTP only, through nginx, referencing nothing but the public contracts: security headers, 401/403/400 problem documents, sign-up → consents, book → pay with an **idempotent replay**, concurrent holds on the same nights → one wins, tampered quote rejected |
-| E2E (17) | `npx playwright test` (stack started with `-f docker-compose.e2e.yml`, which scales per-IP rate limits for a one-machine run) | Log in → search → reserve → pay → confirmed; host dashboard; host accepts a booking request and sees payouts; RBAC; mobile smoke |
+| E2E (17) | `npx playwright test` (stack started with `-f docker-compose.e2e.yml`, which scales per-IP rate limits for a one-machine run) | Log in → search → reserve → pay → confirmed; host dashboard; host accepts a booking request and sees payouts; RBAC; mobile smoke; **no axe (WCAG 2.2 AA) violations on 28 pages** and keyboard-only use of the menu, dialogs, combobox and assistant |
 | Load (k6) | `docker compose -f docker-compose.yml -f docker-compose.perf.yml up -d --build` then `docker run --rm --network host -v $PWD/tests/perf:/perf grafana/k6:0.57.0 run /perf/browse.js` | Search → listing → quote under ramping load; fails if p95 > 500 ms (reads) / 800 ms (quotes) or errors > 1 %. Weekly in `staysphere-quality.yml` |
 | Security (OWASP ZAP) | `staysphere-quality.yml` (weekly / on demand) | Baseline passive scan + AJAX spider through nginx; rules in `tests/security/zap-rules.tsv` fail the build on missing security headers, unsafe cookies or error disclosure |
 

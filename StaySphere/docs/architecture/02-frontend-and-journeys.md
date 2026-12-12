@@ -18,6 +18,13 @@
   allow-list of API GETs network-first with an offline copy (routing in `src/pwa/sw-routes.ts`). Updates wait for the
   person to click **Reload**. Web Push opt-in lives under Account → This device. Offline, the app opens as the last
   signed-in person (profile from `localStorage`, no token) and refreshes the session when the connection returns.
+- Accessibility (WCAG 2.2 AA): shared helpers in `src/lib/a11y.tsx`. `usePageTitle` sets the tab title, and
+  `PageHeader` calls it. `RouteAnnouncer` announces the title and focuses the `h1` after client-side navigation.
+  `useFocusTrap` is used by `Modal`. Interactive widgets follow the WAI-ARIA Authoring Practices patterns: menu button
+  (account menu), combobox (destination search) and modal dialog. A non-modal dialog (AI assistant) closes with
+  Escape. Field errors use `FieldError id` with `aria-describedby`. `PropertyCard` takes `headingLevel` so the heading
+  outline never skips a level. Reduced motion is honoured in `index.css`. Axe checks run in
+  `e2e/accessibility.spec.ts`.
 - Branding: name "StaySphere", an original logo, teal/coral palette, and the Inter font. No
   Airbnb assets, iconography or copy.
 

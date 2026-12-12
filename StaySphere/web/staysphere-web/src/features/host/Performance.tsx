@@ -44,7 +44,7 @@ function Kpi({ label, value, current, previous, lowerIsBetter, points }: {
     <div className="card p-4" role="group" aria-label={label}>
       <div className="text-sm text-slate-500">{label}</div>
       <div className="mt-1 text-2xl font-bold tracking-tight">{value}</div>
-      <div className="mt-1"><Delta current={current} previous={previous} lowerIsBetter={lowerIsBetter} points={points} /> <span className="text-xs text-slate-400">vs previous</span></div>
+      <div className="mt-1"><Delta current={current} previous={previous} lowerIsBetter={lowerIsBetter} points={points} /> <span className="text-xs text-slate-500">vs previous</span></div>
     </div>
   );
 }

@@ -180,7 +180,7 @@ export function HostReservationsPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         {['requests', 'upcoming', 'past', 'cancelled', 'all'].map((s) => (
           <button key={s} className={clsx('chip capitalize', scope === s && 'chip-active')} onClick={() => setScope(s)}>
-            {s}{s === 'requests' && pending > 0 && <span className="ml-1 rounded-full bg-coral-500 px-1.5 text-xs text-white">{pending}</span>}
+            {s}{s === 'requests' && pending > 0 && <span className="ml-1 rounded-full bg-coral-600 px-1.5 text-xs text-white">{pending}</span>}
           </button>
         ))}
       </div>

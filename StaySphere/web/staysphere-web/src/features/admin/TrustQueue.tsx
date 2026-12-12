@@ -58,14 +58,14 @@ function AlertCard({ alert }: { alert: FraudAlert }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold">{RULES[alert.ruleCode] ?? alert.ruleCode}</h3>
+            <h2 className="font-semibold">{RULES[alert.ruleCode] ?? alert.ruleCode}</h2>
             <Badge tone={riskTone(alert.score)}>Risk {alert.score}</Badge>
             {!pending && <Badge tone={alert.outcome === 'Confirmed' ? 'red' : 'green'}>{alert.outcome}</Badge>}
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {dateTime(alert.createdAt)}
             {alert.subjectType !== 'User' && <> · <SubjectLink alert={alert} /></>}
-            {alert.userName && <> · {alert.userName} <span className="text-slate-400">({alert.userEmail})</span></>}
+            {alert.userName && <> · {alert.userName} <span className="text-slate-500">({alert.userEmail})</span></>}
             {alert.userStatus === 'Suspended' && <> · <Badge tone="red">Suspended</Badge></>}
           </p>
         </div>

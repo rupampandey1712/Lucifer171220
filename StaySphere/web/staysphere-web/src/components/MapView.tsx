@@ -54,7 +54,9 @@ export function MapView({ points, activeId, single, onBoundsChange, className }:
       {!onBoundsChange && <FitBounds points={points} />}
       {onBoundsChange && <BoundsWatcher onMove={onBoundsChange} />}
       {points.map((p) => (
-        <Marker key={p.id} position={[p.lat, p.lng]} icon={single || p.price === undefined ? pinIcon : priceIcon(money(p.price, p.currency, true), p.id === activeId)} zIndexOffset={p.id === activeId ? 1000 : 0}>
+        <Marker key={p.id} position={[p.lat, p.lng]} icon={single || p.price === undefined ? pinIcon : priceIcon(money(p.price, p.currency, true), p.id === activeId)} zIndexOffset={p.id === activeId ? 1000 : 0}
+          // A lone pin has nothing to open, so it isn't a button; price pins open a popup and are named by their price.
+          interactive={!single} keyboard={!single} title={single ? undefined : p.title}>
           {!single && (
             <Popup>
               <Link to={`/property/${p.id}`} className="block w-48">

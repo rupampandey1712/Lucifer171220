@@ -91,9 +91,10 @@ export function HostVerificationPage() {
           <form className="card space-y-4 p-6" onSubmit={form.handleSubmit((d) => submit.mutate(d))} noValidate>
             {v.documentCheckAvailable && <h2 className="font-semibold">Or ask for a manual review</h2>}
             <label className="block text-sm font-medium">Full legal name
-              <input className="input mt-1" {...form.register('legalName')} autoComplete="name" />
+              <input className="input mt-1" {...form.register('legalName')} autoComplete="name" aria-invalid={!!form.formState.errors.legalName}
+                aria-describedby={form.formState.errors.legalName ? 'legal-name-error' : undefined} />
             </label>
-            <FieldError message={form.formState.errors.legalName?.message} />
+            <FieldError id="legal-name-error" message={form.formState.errors.legalName?.message} />
             <label className="block text-sm font-medium">Anything the reviewer should know (optional)
               <textarea className="input mt-1" rows={3} {...form.register('note')} />
             </label>

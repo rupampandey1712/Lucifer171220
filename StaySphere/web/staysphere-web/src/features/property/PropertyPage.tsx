@@ -232,8 +232,8 @@ function BookingWidget({ p, checkIn, checkOut, onDates }: { p: PropertyDetail; c
       <Deals propertyId={p.id} />
       <div className="overflow-hidden rounded-xl border border-slate-300">
         <div className="grid grid-cols-2 divide-x divide-slate-300">
-          <label className="p-3"><span className="block text-[10px] font-bold uppercase">Check-in</span><input type="date" className="w-full text-sm outline-none" value={checkIn} onChange={(e) => onDates(e.target.value, checkOut > e.target.value ? checkOut : '')} /></label>
-          <label className="p-3"><span className="block text-[10px] font-bold uppercase">Checkout</span><input type="date" className="w-full text-sm outline-none" min={checkIn} value={checkOut} onChange={(e) => onDates(checkIn, e.target.value)} /></label>
+          <label className="focus-ring-within p-3"><span className="block text-[10px] font-bold uppercase">Check-in</span><input type="date" className="w-full text-sm outline-none" value={checkIn} onChange={(e) => onDates(e.target.value, checkOut > e.target.value ? checkOut : '')} /></label>
+          <label className="focus-ring-within p-3"><span className="block text-[10px] font-bold uppercase">Checkout</span><input type="date" className="w-full text-sm outline-none" min={checkIn} value={checkOut} onChange={(e) => onDates(checkIn, e.target.value)} /></label>
         </div>
         <div className="flex items-center justify-between border-t border-slate-300 p-3">
           <span><span className="block text-[10px] font-bold uppercase">Guests</span><span className="text-sm">{guests} guest{guests === 1 ? '' : 's'}</span></span>
@@ -306,7 +306,7 @@ function Weather({ propertyId }: { propertyId: string }) {
     <div className="mt-6 rounded-2xl bg-sky-50 p-4">
       <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><CloudSun className="h-4 w-4" /> 7-day forecast {weather.data.currentTempC != null && <span className="font-normal text-slate-600">· now {Math.round(weather.data.currentTempC)}°C, {weather.data.currentSummary}</span>}</p>
       <div className="grid grid-cols-7 gap-2 text-center text-xs">
-        {weather.data.daily.map((d) => <div key={d.date}><p className="font-medium">{shortDate(d.date).split(' ')[0]}</p><p className="text-slate-500" title={d.summary}>{Math.round(d.maxC)}° / {Math.round(d.minC)}°</p></div>)}
+        {weather.data.daily.map((d) => <div key={d.date}><p className="font-medium">{shortDate(d.date).split(' ')[0]}</p><p className="text-slate-600" title={d.summary}><span className="sr-only">High </span>{Math.round(d.maxC)}° <span aria-hidden>/</span><span className="sr-only">, low</span> {Math.round(d.minC)}°<span className="sr-only">, {d.summary}</span></p></div>)}
       </div>
     </div>
   );

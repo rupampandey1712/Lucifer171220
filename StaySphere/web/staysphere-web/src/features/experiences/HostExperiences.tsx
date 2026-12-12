@@ -63,8 +63,9 @@ export function HostExperiencesPage() {
     onError: (e) => toast.error((e as Error).message),
   });
   const err = (name: keyof FormValues) => form.formState.errors[name]?.message as string | undefined;
+  const describedBy = (name: keyof FormValues) => ({ 'aria-invalid': !!err(name), 'aria-describedby': err(name) ? `exp-${name}-error` : undefined });
   const field = (name: keyof FormValues, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <label className="block text-sm font-medium">{label}<input className="input mt-1" {...props} {...form.register(name)} /><FieldError message={err(name)} /></label>
+    <label className="block text-sm font-medium">{label}<input className="input mt-1" {...props} {...form.register(name)} {...describedBy(name)} /><FieldError id={`exp-${name}-error`} message={err(name)} /></label>
   );
 
   return (
@@ -105,7 +106,7 @@ export function HostExperiencesPage() {
       <Modal open={open} onClose={() => setOpen(false)} title="New experience" wide>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={form.handleSubmit((v) => create.mutate(v))} noValidate>
           <div className="sm:col-span-2">{field('title', 'Title')}</div>
-          <label className="block text-sm font-medium sm:col-span-2">Description<textarea className="input mt-1" rows={4} {...form.register('description')} /><FieldError message={err('description')} /></label>
+          <label className="block text-sm font-medium sm:col-span-2">Description<textarea className="input mt-1" rows={4} {...form.register('description')} {...describedBy('description')} /><FieldError id="exp-description-error" message={err('description')} /></label>
           <label className="block text-sm font-medium">Category
             <select className="input mt-1" {...form.register('category')}>{experienceCategories.map((c) => <option key={c}>{c}</option>)}</select>
           </label>
