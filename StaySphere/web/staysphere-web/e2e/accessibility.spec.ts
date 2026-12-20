@@ -8,6 +8,11 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 async function expectNoViolations(page: Page, label: string) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
   await expect(page.locator('#main h1').first()).toBeVisible();
+  // Cards fade in; mid-animation their text is translucent and axe reports false contrast failures. Wait for every
+  // finite animation (spinners loop forever and are skipped) before measuring.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+    .map((a) => a.finished.catch(() => undefined))));
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const summary = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.slice(0, 3).map((n) => `    ${n.target.join(' ')}`).join('\n')}`);
   expect(summary, `axe violations on ${label}`).toEqual([]);
