@@ -107,6 +107,48 @@ EXTERNAL_SERVICES_MODE=Live docker compose up -d api
 docker compose -f docker-compose.yml -f docker-compose.wiremock.yml up -d
 ```
 
+## Sign-in options
+
+Besides email and password, people can **continue with Google** (any Gmail or Google account), **Microsoft** (Outlook,
+Hotmail, Live, work or school accounts) or **GitHub**. Each button appears only when that provider's client id and secret
+are configured. Without them, the app behaves as before.
+
+**Set up a provider.** Register StaySphere as an app with the provider, and give it this redirect URI (in production,
+use your site's address in place of `http://localhost:5173`):
+
+```
+http://localhost:5173/api/v1/auth/external/<google|microsoft|github>/callback
+```
+
+| Provider | Where | Notes |
+|---|---|---|
+| Google | Google Cloud console → APIs & Services → Credentials → *Create OAuth client ID* (Web application) | Configure the OAuth consent screen first (scopes `openid`, `email`, `profile`) |
+| Microsoft | Microsoft Entra admin center → App registrations → *New registration* | Supported account types: "any organizational directory and personal Microsoft accounts"; add a client secret under *Certificates & secrets* |
+| GitHub | GitHub → Settings → Developer settings → *OAuth Apps* → New | Set the callback URL to the GitHub URI above |
+
+Put the values in `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_…`, `GITHUB_…`). With user secrets or
+appsettings, the keys are `Auth:External:Google:ClientId`, `Auth:External:Google:ClientSecret`, and so on.
+
+**How accounts are matched.**
+- Signing in again with the same Google/Microsoft/GitHub account always opens the same StaySphere account.
+- A Google or GitHub account with a *verified* email joins the StaySphere account that has that email. If that account
+  never confirmed its email, its password is removed and its sessions end, because whoever created it may not own the address.
+- Microsoft doesn't verify the email it reports, so a Microsoft sign-in never joins an existing account by email. It can
+  create a new account (which must confirm its email), or be connected from **Account → Sign-in methods**.
+- On the account page people can connect and disconnect providers. The last way to sign in can't be removed; accounts
+  created with a provider can add a password through *Forgot password*.
+
+**Bot protection (Cloudflare Turnstile).** Sign-up, log-in and password reset can require a Cloudflare Turnstile check.
+It is usually invisible and asks for a click only when traffic looks automated. Create a widget in the Cloudflare
+dashboard (Turnstile → Add widget, with your domain and `localhost`) and set `TURNSTILE_SITE_KEY` and
+`TURNSTILE_SECRET_KEY`. For local testing, Cloudflare's always-pass keys are listed in `.env.example`. If Cloudflare can't
+be reached, requests are let through (rate limits and lockout still apply) and a warning is logged.
+
+**Why not Cloudflare Access for guest sign-in?** Cloudflare Access is built for employees reaching internal apps. It
+is priced per user after the first 50 and puts its own login page in front of whatever it protects. Use it instead for
+staff-only tools, such as the observability dashboard, Mailpit or a separate admin hostname, and allow only your staff's
+Google Workspace or Microsoft accounts. The app doesn't depend on it: admin endpoints check the Admin role regardless.
+
 ## Natural-language search
 
 Under the search bar, guests can describe a trip in their own words: *"quiet flat in Lisbon for 4 under €150 with
@@ -470,11 +512,11 @@ cd web/staysphere-web && npm ci && npm run dev # http://localhost:5173 (proxies 
 |---|---|---|
 | Unit (336) | `dotnet test tests/StaySphere.UnitTests` | Pricing, cancellation policies, reservation state machine, value objects, validators, PII redaction, request-to-book and payout rules, AI provider selection, agent guardrails (injection detection, output guard, tool budget, circuit breaker) |
 | Architecture (6) | `dotnet test tests/StaySphere.ArchitectureTests` | Layer and module boundaries; controllers can't touch the DB; AI tools can't reach infrastructure |
-| Integration (194) | `dotnet test tests/StaySphere.IntegrationTests` | Real SQL Server via Testcontainers. **20 concurrent bookings → exactly one wins**; duplicate webhook → one capture; idempotent reservations; hold expiry; refunds through the event pipeline; authorization (403/404); review rules; AI confirmation gate; host accept (capture) / decline (void) / expiry; **concurrent payout requests → exactly one payout**; failed transfers reversed in the ledger; the Agent Framework agent calling real tools through the Gemini SDK and an OpenAI-compatible (Foundry Local) client against stub models; **attack tests** (SQL injection, stored XSS, forged/expired/stale JWTs, mass assignment, path traversal, error disclosure, CORS); a **scripted compromised model** trying to misuse the agents |
-| Frontend (108) | `cd web/staysphere-web && npm test` | Components, API client (refresh single-flight, ProblemDetails), card tokenization, keyboard and ARIA behaviour (focus trap, route announcer, combobox) |
+| Integration (217) | `dotnet test tests/StaySphere.IntegrationTests` | Real SQL Server via Testcontainers. **20 concurrent bookings → exactly one wins**; duplicate webhook → one capture; idempotent reservations; hold expiry; refunds through the event pipeline; authorization (403/404); review rules; AI confirmation gate; host accept (capture) / decline (void) / expiry; **concurrent payout requests → exactly one payout**; failed transfers reversed in the ledger; the Agent Framework agent calling real tools through the Gemini SDK and an OpenAI-compatible (Foundry Local) client against stub models; **attack tests** (SQL injection, stored XSS, forged/expired/stale JWTs, mass assignment, path traversal, error disclosure, CORS); a **scripted compromised model** trying to misuse the agents; Google/Microsoft/GitHub sign-in against a fake provider that signs real tokens (login CSRF, tampered tokens, email-based takeover); Turnstile |
+| Frontend (112) | `cd web/staysphere-web && npm test` | Components, API client (refresh single-flight, ProblemDetails), card tokenization, keyboard and ARIA behaviour (focus trap, route announcer, combobox) |
 | Live AI evals (8) | `STAYSPHERE_LIVE_AI=1 GEMINI_API_KEY=... dotnet test tests/StaySphere.IntegrationTests --filter "FullyQualifiedName~AiAgentLiveEvals"` (skipped otherwise) | The agents against a real model: tool use for search, price and booking, no booking without confirmation, planted injection ignored, no instruction leak, stays on topic |
 | Black-box API (9) | `STAYSPHERE_API_URL=http://localhost:5173 dotnet test tests/StaySphere.ApiTests` (stack running; skipped otherwise) | HTTP only, through nginx, referencing nothing but the public contracts: security headers, 401/403/400 problem documents, sign-up → consents, book → pay with an **idempotent replay**, concurrent holds on the same nights → one wins, tampered quote rejected |
-| E2E (41) | `npx playwright test` (stack started with `-f docker-compose.e2e.yml`, which scales per-IP rate limits for a one-machine run) | Log in → search → reserve → pay → confirmed; host dashboard; host accepts a booking request and sees payouts; RBAC; mobile smoke; **no axe (WCAG 2.2 AA) violations on 28 pages** and keyboard-only use of the menu, dialogs, combobox and assistant; stored XSS never runs; login never redirects off-site |
+| E2E (42) | `npx playwright test` (stack started with `-f docker-compose.e2e.yml`, which scales per-IP rate limits for a one-machine run) | Log in → search → reserve → pay → confirmed; host dashboard; host accepts a booking request and sees payouts; RBAC; mobile smoke; **no axe (WCAG 2.2 AA) violations on 28 pages** and keyboard-only use of the menu, dialogs, combobox and assistant; stored XSS never runs; login never redirects off-site |
 | Load (k6) | `docker compose -f docker-compose.yml -f docker-compose.perf.yml up -d --build` then `docker run --rm --network host -v $PWD/tests/perf:/perf grafana/k6:0.57.0 run /perf/browse.js` | Search → listing → quote under ramping load; fails if p95 > 500 ms (reads) / 800 ms (quotes) or errors > 1 %. Weekly in `staysphere-quality.yml` |
 | Security (OWASP ZAP) | `staysphere-quality.yml` (weekly / on demand) | Baseline passive scan + AJAX spider through nginx; rules in `tests/security/zap-rules.tsv` fail the build on missing security headers, unsafe cookies or error disclosure |
 

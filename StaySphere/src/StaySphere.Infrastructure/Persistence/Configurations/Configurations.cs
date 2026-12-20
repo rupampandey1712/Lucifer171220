@@ -90,6 +90,21 @@ internal sealed class UserTokenConfiguration : IEntityTypeConfiguration<UserToke
     }
 }
 
+internal sealed class ExternalLoginConfiguration : IEntityTypeConfiguration<ExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<ExternalLogin> b)
+    {
+        b.ToTable("ExternalLogins", "identity");
+        b.Property(x => x.Provider).HasMaxLength(20);
+        b.Property(x => x.Subject).HasMaxLength(ExternalLogin.MaxSubjectLength);
+        b.Property(x => x.Email).HasMaxLength(256);
+        // One StaySphere account per provider identity; a user may link several providers but each only once.
+        b.HasIndex(x => new { x.Provider, x.Subject }).IsUnique();
+        b.HasIndex(x => new { x.UserId, x.Provider }).IsUnique();
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class PropertyConfiguration : IEntityTypeConfiguration<Property>
 {
     public void Configure(EntityTypeBuilder<Property> b)

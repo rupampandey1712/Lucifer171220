@@ -12,6 +12,7 @@ import { prettyDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { ConsentSettings } from './ConsentSettings';
 import { DeviceSettings } from '@/pwa/PwaUi';
+import { SignInMethods } from '@/features/auth/ExternalSignIn';
 
 export function ProfilePage() {
   const user = useAuthStore((s) => s.user)!;
@@ -69,6 +70,10 @@ export function ProfilePage() {
           <div><label className="label" htmlFor="np">New password</label><input id="np" type="password" className="input" autoComplete="new-password" {...pwd.register('newPassword', { required: true })} /></div>
           <div><button className="btn-secondary" disabled={changePassword.isPending}>Change password</button></div>
         </form>
+      </section>
+      <section className="card mb-6 p-6">
+        <h2 className="mb-4 text-lg font-semibold">Sign-in methods</h2>
+        <SignInMethods />
       </section>
       <DeviceSettings />
       <section className="card p-6">

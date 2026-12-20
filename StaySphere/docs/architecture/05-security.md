@@ -34,6 +34,44 @@ sequenceDiagram
   Forgot-password always returns 202, so there is no account enumeration.
 - Lockout is 5 failures, then 15 minutes. It is per-account plus per-IP throttling.
 
+## Signing in with Google, Microsoft or GitHub
+
+```mermaid
+sequenceDiagram
+    participant SPA
+    participant API
+    participant IdP as Google / Microsoft / GitHub
+    SPA->>API: POST /auth/external/{p}/start (X-Requested-With)
+    API-->>SPA: {url} + Set-Cookie ss_ext (AES-GCM: state, PKCE verifier, nonce, returnTo; 10 min, SameSite=Lax)
+    SPA->>IdP: navigate to url (state, nonce, code_challenge S256)
+    IdP->>API: GET /auth/external/{p}/callback?code&state (browser redirect, carries ss_ext)
+    API->>API: state == cookie state, not expired, same provider
+    API->>IdP: code + code_verifier + client secret
+    IdP-->>API: ID token (Google/Microsoft) or access token (GitHub)
+    API->>API: verify signature (JWKS), issuer, audience, expiry, nonce
+    API-->>SPA: 302 /auth/callback + Set-Cookie ss_rt (same refresh cookie as password login)
+```
+
+- **Login CSRF:** the callback only completes a sign-in that this browser started. The state must match the encrypted
+  cookie, so a callback link from someone else's sign-in fails. Starting requires the `X-Requested-With` header.
+- **Code interception:** PKCE (S256), and the code is redeemed server-side with the client secret.
+- **Token substitution:** the ID token is validated in full, and its nonce must be the one in the cookie.
+  Microsoft's multi-tenant issuer is checked against the token's tenant.
+- **Account takeover by email:** identities are matched by the provider's stable subject id, never by email alone. An
+  email joins an existing account only if the provider vouches for it (Google `email_verified`, a verified GitHub
+  address). Microsoft's email claim isn't verified (the "nOAuth" issue), so it never joins. If the matched account had not
+  confirmed its email, its password is removed and its sessions end (pre-account-takeover).
+- **Redirects:** `returnTo` is reduced to an in-app path on the server and again in the SPA; the redirect URI is built
+  from `App:PublicWebUrl`, never from the request's Host header.
+- **Lock-out:** the last sign-in method can't be disconnected.
+
+## Bot protection
+
+Sign-up, log-in and password reset accept a Cloudflare Turnstile token in `X-Turnstile-Token` when Turnstile is
+configured. The API verifies it with Cloudflare's siteverify (single-use, 5 minutes) and checks that it was issued for the
+same form (`action`). If Cloudflare is unreachable, the request goes through and a warning is logged. Rate limits and
+account lockout still apply, so an outage doesn't lock everyone out.
+
 ## Authorization
 
 Policy-based with resource handlers:
@@ -127,6 +165,8 @@ These run in CI and fail the build if a defence regresses.
 | Stored XSS in messages | `WebSecurityTests` (stored verbatim, served as JSON with `nosniff` and CSP); `e2e/security.spec.ts` (rendered as text in the browser: no script runs, no dialog, no injected element) |
 | CSRF on cookie endpoints | `AuthTests` (refresh without the custom header → 403); CORS from another origin gets no `Access-Control-Allow-Origin` |
 | JWT `alg: none`, wrong key, tampered payload, expired, stale security stamp | `WebSecurityTests` → 401 each |
+| Login CSRF, forged state cookie, tampered ID tokens (nonce, audience, key, expiry, issuer), email-based account takeover, open redirect after a provider sign-in | `IntegrationTests/ExternalSignInTests.cs` against an in-process fake Google/Microsoft/GitHub that signs real tokens |
+| Bots on sign-up, log-in and password reset; a token reused across forms | `IntegrationTests/TurnstileTests.cs` |
 | Mass assignment (`role: Admin` on sign-up) | `WebSecurityTests` → the account is a guest |
 | Path traversal on `/media` | `WebSecurityTests` → 404/400, no file contents |
 | Error disclosure on malformed JSON | `WebSecurityTests` → ProblemDetails without type names |

@@ -24,6 +24,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Domain.Experiences.ExperienceSlot> ExperienceSlots => Set<Domain.Experiences.ExperienceSlot>();
     public DbSet<Domain.Experiences.ExperienceBooking> ExperienceBookings => Set<Domain.Experiences.ExperienceBooking>();
     public DbSet<UserToken> UserTokens => Set<UserToken>();
+    public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
     public DbSet<Property> Properties => Set<Property>();
     public DbSet<Amenity> Amenities => Set<Amenity>();
     public DbSet<Reservation> Reservations => Set<Reservation>();

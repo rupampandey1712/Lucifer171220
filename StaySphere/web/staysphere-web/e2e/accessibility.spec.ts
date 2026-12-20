@@ -26,7 +26,7 @@ async function signIn(browser: Browser, email: string) {
 
 test.describe('axe: no WCAG 2.2 AA violations', () => {
   test('public pages', async ({ page }) => {
-    for (const path of ['/', '/search?location=Lisbon', '/login', '/register', '/become-a-host', '/no-such-page']) {
+    for (const path of ['/', '/search?location=Lisbon', '/login', '/register', '/forgot-password', '/auth/callback?error=state', '/become-a-host', '/no-such-page']) {
       await page.goto(path);
       await expectNoViolations(page, path);
     }

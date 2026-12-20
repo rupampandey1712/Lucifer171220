@@ -30,6 +30,7 @@ public interface IAppDbContext
     /// <summary>For the rare use case that needs an explicit transaction (run it inside <c>CreateExecutionStrategy()</c>).</summary>
     Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade Database { get; }
     DbSet<UserToken> UserTokens { get; }
+    DbSet<ExternalLogin> ExternalLogins { get; }
     DbSet<Property> Properties { get; }
     DbSet<Amenity> Amenities { get; }
     DbSet<Reservation> Reservations { get; }

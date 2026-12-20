@@ -67,3 +67,26 @@ public sealed class UserToken : Entity
         return Result.Success();
     }
 }
+
+/// <summary>
+/// A sign-in identity at an external provider (Google, Microsoft, GitHub) linked to a StaySphere account.
+/// <see cref="Subject"/> is the provider's stable user id; the email is only what the provider reported at link time.
+/// </summary>
+public sealed class ExternalLogin : Entity
+{
+    public const int MaxSubjectLength = 255;
+
+    private ExternalLogin() { }
+
+    public Guid UserId { get; private set; }
+    public string Provider { get; private set; } = default!;
+    public string Subject { get; private set; } = default!;
+    public string? Email { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? LastUsedAt { get; private set; }
+
+    public static ExternalLogin Link(Guid userId, string provider, string subject, string? email, DateTimeOffset now) =>
+        new() { UserId = userId, Provider = provider, Subject = subject, Email = email, CreatedAt = now, LastUsedAt = now };
+
+    public void RecordUse(DateTimeOffset now) => LastUsedAt = now;
+}

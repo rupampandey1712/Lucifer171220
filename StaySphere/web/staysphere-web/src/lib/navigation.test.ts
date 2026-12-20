@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeReturnTo } from './AuthPages';
+import { safeReturnTo } from './navigation';
 
 describe('safeReturnTo', () => {
   it.each(['/trips', '/properties/123?checkIn=2026-01-01', '/'])('keeps in-app path %s', (path) => {

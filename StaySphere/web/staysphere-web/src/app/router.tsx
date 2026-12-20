@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout, HostLayout, RequireAuth, RootLayout } from './Layout';
 import { HomePage } from '@/features/home/HomePage';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from '@/features/auth/AuthPages';
+import { AuthCallbackPage } from '@/features/auth/ExternalSignIn';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
 
 // Route-level code splitting keeps the first load small.
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
       { path: '/property/:id', element: <PropertyPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/auth/callback', element: <AuthCallbackPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/verify-email', element: <VerifyEmailPage /> },

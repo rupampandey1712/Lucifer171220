@@ -42,3 +42,11 @@ for (const target of ['//evil.example/phish', '/\\evil.example/phish', 'https://
     expect(page.url()).not.toContain('evil.example');
   });
 }
+
+test('a provider sign-in that fails explains why and offers a way back', async ({ page }) => {
+  await page.goto('/auth/callback?returnTo=%2Ftrips&error=state');
+  await expect(page.getByRole('heading', { name: "We couldn't sign you in" })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'another browser' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to log in' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});

@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddMemoryCache();
         services.AddScoped<SecurityStampValidator>();
+        AddExternalSignIn(services, configuration);
         services.AddSingleton<IQuoteTokenService, HmacQuoteTokenService>();
 
         // Cache: Redis when configured, otherwise in-process (single instance dev).
@@ -158,6 +159,30 @@ public static class DependencyInjection
             services.AddHealthChecks().AddAzureBlobStorage(name: "blob", tags: ["ready"]);
 
         return services;
+    }
+
+    /// <summary>
+    /// "Continue with Google / Microsoft / GitHub" (each only when its client id and secret are configured) and the
+    /// Cloudflare Turnstile bot check (only when its keys are). Neither HTTP client retries: an authorization code is
+    /// single-use, and a Turnstile token too.
+    /// </summary>
+    private static void AddExternalSignIn(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpClient(ExternalAuthOptions.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+        services.AddHttpClient(TurnstileOptions.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+        services.AddSingleton<IExternalLoginStateProtector, ExternalLoginStateProtector>();
+        services.Configure<TurnstileOptions>(configuration.GetSection(TurnstileOptions.Section));
+        services.AddScoped<IHumanVerification, TurnstileVerification>();
+
+        var external = configuration.GetSection(ExternalAuthOptions.Section).Get<ExternalAuthOptions>() ?? new ExternalAuthOptions();
+        if (external.Google.IsConfigured)
+            services.AddSingleton<IExternalIdentityProvider>(sp => OidcIdentityProvider.Google(external.Google, sp.GetRequiredService<IHttpClientFactory>()));
+        if (external.Microsoft.IsConfigured)
+            services.AddSingleton<IExternalIdentityProvider>(sp => OidcIdentityProvider.Microsoft(external.Microsoft, sp.GetRequiredService<IHttpClientFactory>()));
+        if (external.GitHub.IsConfigured)
+            services.AddSingleton<IExternalIdentityProvider>(sp => new GitHubIdentityProvider(external.GitHub, sp.GetRequiredService<IHttpClientFactory>()));
     }
 
     private static void AddExternalServices(IServiceCollection services, IConfiguration configuration)

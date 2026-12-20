@@ -30,6 +30,8 @@ public interface IAuthService
     Task<Result> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct);
     Task<Result> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct);
     Task<Result<AuthResult>> IssueForCurrentUserAsync(CancellationToken ct);
+    /// <summary>Starts a session for a user another sign-in method (e.g. an external provider) has authenticated.</summary>
+    Task<Result<AuthResult>> IssueForUserAsync(User user, CancellationToken ct);
 }
 
 public sealed class AuthService(
@@ -229,6 +231,8 @@ public sealed class AuthService(
         var user = await db.Users.Include(u => u.Roles).FirstAsync(u => u.Id == userId, ct);
         return await IssueTokensAsync(user, Guid.CreateVersion7(), ct);
     }
+
+    public Task<Result<AuthResult>> IssueForUserAsync(User user, CancellationToken ct) => IssueTokensAsync(user, Guid.CreateVersion7(), ct);
 
     private async Task<Result<AuthResult>> IssueTokensAsync(User user, Guid familyId, CancellationToken ct, RefreshToken? rotating = null)
     {

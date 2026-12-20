@@ -41,6 +41,8 @@ public sealed class User : AggregateRoot
     public string Email { get; private set; } = default!;
     public string NormalizedEmail { get; private set; } = default!;
     public string PasswordHash { get; private set; } = default!;
+    /// <summary>False for accounts created through Google/Microsoft/GitHub until the user sets a password (reset link).</summary>
+    public bool HasPassword { get; private set; } = true;
     public string DisplayName { get; private set; } = default!;
     public string? Bio { get; private set; }
     public string? AvatarUrl { get; private set; }
@@ -76,6 +78,31 @@ public sealed class User : AggregateRoot
         user._roles.Add(new UserRole(user.Id, Identity.Roles.Guest));
         user.Raise(new UserRegisteredDomainEvent(user.Id, user.Email, user.DisplayName));
         return user;
+    }
+
+    /// <summary>
+    /// An account created by signing in with an external provider. It has no usable password (the hash is of a random
+    /// value nobody knows); the user can set one later with a password-reset link.
+    /// </summary>
+    public static User RegisterExternal(EmailAddress email, string displayName, string unusablePasswordHash, bool emailVerified, DateTimeOffset now)
+    {
+        var user = Register(email, displayName, unusablePasswordHash, now);
+        user.HasPassword = false;
+        if (emailVerified) user.ConfirmEmail();
+        return user;
+    }
+
+    /// <summary>
+    /// Called when a provider proves the user owns this email and the account had never confirmed it. Someone may have
+    /// registered the address first to squat it (pre-account-takeover), so their password is discarded and every session ends.
+    /// </summary>
+    public void ClaimUnconfirmedEmail(string unusablePasswordHash)
+    {
+        if (EmailConfirmed) return;
+        PasswordHash = unusablePasswordHash;
+        HasPassword = false;
+        RotateSecurityStamp();
+        ConfirmEmail();
     }
 
     public bool IsInRole(string role) => _roles.Any(r => r.Role == role);
@@ -119,6 +146,7 @@ public sealed class User : AggregateRoot
     public void ChangePassword(string newHash)
     {
         PasswordHash = newHash;
+        HasPassword = true;
         RotateSecurityStamp();
     }
 
@@ -201,6 +229,7 @@ public sealed class User : AggregateRoot
         Bio = null;
         AvatarUrl = null;
         PasswordHash = anonymizedPasswordHash;
+        HasPassword = false;
         Status = UserStatus.Deleted;
         RotateSecurityStamp();
     }

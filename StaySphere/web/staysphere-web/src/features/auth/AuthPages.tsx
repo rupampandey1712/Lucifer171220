@@ -11,6 +11,8 @@ import { FieldError, Spinner } from '@/components/ui';
 import { useAuthStore } from '@/lib/auth-store';
 import { toast } from '@/lib/toast';
 import { usePageTitle } from '@/lib/a11y';
+import { safeReturnTo } from '@/lib/navigation';
+import { ExternalSignInButtons, useHumanCheck } from './ExternalSignIn';
 
 const password = z.string().min(10, 'At least 10 characters').regex(/[A-Z]/, 'Add an uppercase letter').regex(/[a-z]/, 'Add a lowercase letter').regex(/[0-9]/, 'Add a digit');
 
@@ -22,11 +24,6 @@ export function applyServerErrors<T extends FieldValues>(error: unknown, setErro
     return null;
   }
   return error.message;
-}
-
-/** Only same-site paths: "//evil.com" and "/\\evil.com" are other sites to a browser, so they go home instead. */
-export function safeReturnTo(value: string | null): string {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') && ![...value].some((c) => c.charCodeAt(0) < 32) ? value : '/';
 }
 
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
@@ -54,17 +51,19 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
+  const human = useHumanCheck('login');
+  const returnTo = safeReturnTo(params.get('returnTo'));
 
   const onSubmit = async (values: LoginForm) => {
     setFormError(null);
     try {
-      const auth = await api<AuthResponse>('/auth/login', { method: 'POST', body: values, retryOnUnauthorized: false });
+      const auth = await api<AuthResponse>('/auth/login', { method: 'POST', body: values, headers: human.headers, retryOnUnauthorized: false });
       setSession(auth);
       toast.success(`Welcome back, ${auth.user.displayName}!`);
-      const returnTo = params.get('returnTo');
-      navigate(safeReturnTo(returnTo));
+      navigate(returnTo);
     } catch (e) {
       setFormError(applyServerErrors(e, setError));
+      human.reset();
     }
   };
 
@@ -75,6 +74,7 @@ export function LoginPage() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Log in to manage your trips and listings." footer={<>New to StaySphere? <Link to="/register" className="font-semibold text-brand-700">Create an account</Link></>}>
+      <ExternalSignInButtons returnTo={returnTo} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
         <div>
@@ -87,7 +87,8 @@ export function LoginPage() {
           <input id="password" aria-invalid={!!errors.password?.message} aria-describedby={errors.password?.message ? 'password-error' : undefined} type="password" autoComplete="current-password" className="input" {...register('password')} />
           <FieldError id="password-error" message={errors.password?.message} />
         </div>
-        <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting && <Spinner className="h-4 w-4" />} Log in</button>
+        {human.element}
+        <button className="btn-primary w-full" disabled={isSubmitting || !human.ready}>{isSubmitting && <Spinner className="h-4 w-4" />} Log in</button>
       </form>
       <div className="mt-6 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
         <p className="mb-2 font-semibold text-slate-700">Demo accounts (password <code>Passw0rd!Demo</code>)</p>
@@ -110,22 +111,25 @@ export function RegisterPage() {
   const [params] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
+  const human = useHumanCheck('register');
+  const returnTo = safeReturnTo(params.get('returnTo')); // e.g. a split-payment invitation email
 
   const onSubmit = async (values: RegisterForm) => {
     setFormError(null);
     try {
-      const auth = await api<AuthResponse>('/auth/register', { method: 'POST', body: values, retryOnUnauthorized: false });
+      const auth = await api<AuthResponse>('/auth/register', { method: 'POST', body: values, headers: human.headers, retryOnUnauthorized: false });
       setSession(auth);
       toast.success('Account created — check your inbox to verify your email.');
-      const returnTo = params.get('returnTo'); // e.g. a split-payment invitation email
-      navigate(safeReturnTo(returnTo));
+      navigate(returnTo);
     } catch (e) {
       setFormError(applyServerErrors(e, setError));
+      human.reset();
     }
   };
 
   return (
     <AuthShell title="Create your account" subtitle="Book unique stays and host your own space." footer={<>Already have an account? <Link to="/login" className="font-semibold text-brand-700">Log in</Link></>}>
+      <ExternalSignInButtons returnTo={returnTo} />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
         <div>
@@ -144,7 +148,9 @@ export function RegisterPage() {
           <FieldError id="password-error" message={errors.password?.message} />
           <p className="mt-1 text-xs text-slate-500">10+ characters with upper- and lowercase letters and a number.</p>
         </div>
-        <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting && <Spinner className="h-4 w-4" />} Sign up</button>
+        {human.element}
+        <button className="btn-primary w-full" disabled={isSubmitting || !human.ready}>{isSubmitting && <Spinner className="h-4 w-4" />} Sign up</button>
+        <p className="text-center text-xs text-slate-500">By signing up, or continuing with Google, Microsoft or GitHub, you accept the Terms and Privacy Policy.</p>
       </form>
     </AuthShell>
   );
@@ -152,10 +158,21 @@ export function RegisterPage() {
 
 export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const human = useHumanCheck('forgot_password');
   const { register, handleSubmit, formState: { isSubmitting } } = useForm<{ email: string }>();
   const onSubmit = async ({ email }: { email: string }) => {
-    await api('/auth/forgot-password', { method: 'POST', body: { email } }).catch(() => undefined);
-    setSent(true);
+    setFormError(null);
+    try {
+      await api('/auth/forgot-password', { method: 'POST', body: { email }, headers: human.headers });
+      setSent(true);
+    } catch (e) {
+      // Only the security check can fail here; the API answers 202 whether or not the email exists.
+      if (e instanceof ApiError && e.code?.startsWith('human_check')) {
+        setFormError(e.message);
+        human.reset();
+      } else setSent(true);
+    }
   };
   return (
     <AuthShell title="Reset your password" subtitle="We'll email you a secure link.">
@@ -163,8 +180,10 @@ export function ForgotPasswordPage() {
         <div className="flex flex-col items-center text-center"><MailCheck className="h-10 w-10 text-brand-700" /><p className="mt-3">If an account exists for that email, a reset link is on its way.</p><p className="mt-1 text-xs text-slate-500">Local dev: open Mailpit at http://localhost:8025</p></div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {formError && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{formError}</div>}
           <div><label className="label" htmlFor="email">Email</label><input id="email" type="email" required className="input" {...register('email')} /></div>
-          <button className="btn-primary w-full" disabled={isSubmitting}>Send reset link</button>
+          {human.element}
+          <button className="btn-primary w-full" disabled={isSubmitting || !human.ready}>Send reset link</button>
         </form>
       )}
     </AuthShell>

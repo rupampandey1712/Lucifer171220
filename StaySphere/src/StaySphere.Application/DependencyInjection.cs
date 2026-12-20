@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IExternalLoginService, ExternalLoginService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<IPushService, PushService>();
         services.AddScoped<IPropertyService, PropertyService>();

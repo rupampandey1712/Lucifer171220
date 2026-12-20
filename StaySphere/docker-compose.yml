@@ -27,6 +27,16 @@ x-backend-env: &backend-env
   AI__ApiKey: ${AI_API_KEY:-}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   App__PublicWebUrl: http://localhost:5173
+  # Sign in with Google / Microsoft / GitHub: each button appears once its client id and secret are set (README → Sign-in options).
+  Auth__External__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+  Auth__External__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+  Auth__External__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:-}
+  Auth__External__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:-}
+  Auth__External__GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
+  Auth__External__GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
+  # Cloudflare Turnstile bot check on sign-up, log-in and password reset; off while empty.
+  Turnstile__SiteKey: ${TURNSTILE_SITE_KEY:-}
+  Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
   # Local demo of ID-document checks (every check passes). StripeIdentity + IdentityVerification__Stripe__SecretKey for real checks; None = admin review only.
   IdentityVerification__Provider: ${IDENTITY_PROVIDER:-Simulated}
   OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889

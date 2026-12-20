@@ -36,3 +36,22 @@ public sealed record IdentityCheckDto(string Url);
 public sealed record RequestHostVerificationRequest(string LegalName, string? Note);
 
 public sealed record ReviewHostVerificationRequest(bool Approve, string? Reason);
+
+/// <summary>A provider the user can sign in with, e.g. ("google", "Google").</summary>
+public sealed record ExternalProviderDto(string Key, string DisplayName);
+
+/// <param name="Providers">External providers configured on this server; empty when none are.</param>
+/// <param name="TurnstileSiteKey">Cloudflare Turnstile site key for the bot check; null when the check is off.</param>
+public sealed record AuthMethodsDto(IReadOnlyList<ExternalProviderDto> Providers, string? TurnstileSiteKey);
+
+/// <param name="ReturnTo">In-app path to open after signing in; anything else is replaced with "/".</param>
+public sealed record ExternalStartRequest(string? ReturnTo);
+
+/// <summary>The provider's sign-in page. The browser navigates there; the API has set a short-lived state cookie.</summary>
+public sealed record ExternalStartResponse(string Url);
+
+public sealed record LinkedLoginDto(string Provider, string DisplayName, string? Email, DateTimeOffset LinkedAt, DateTimeOffset? LastUsedAt);
+
+/// <param name="HasPassword">False for accounts created with a provider; they can set a password with "Forgot password".</param>
+/// <param name="Available">Configured providers that are not linked yet.</param>
+public sealed record SignInMethodsDto(bool HasPassword, IReadOnlyList<LinkedLoginDto> Linked, IReadOnlyList<ExternalProviderDto> Available);

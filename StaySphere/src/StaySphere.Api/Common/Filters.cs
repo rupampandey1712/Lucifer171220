@@ -150,3 +150,30 @@ internal sealed class IdempotencyFilter(string scope, bool required, IAppDbConte
         return result;
     }
 }
+
+/// <summary>
+/// Requires a Cloudflare Turnstile token (header <c>X-Turnstile-Token</c>) issued for the given form action.
+/// A no-op when Turnstile isn't configured.
+/// </summary>
+public sealed class RequireHumanAttribute : TypeFilterAttribute
+{
+    public const string Header = "X-Turnstile-Token";
+
+    public RequireHumanAttribute(string action) : base(typeof(HumanVerificationFilter)) => Arguments = [action];
+
+    private sealed class HumanVerificationFilter(IHumanVerification verification, string action) : IAsyncActionFilter
+    {
+        public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+        {
+            var http = context.HttpContext;
+            var result = await verification.VerifyAsync(http.Request.Headers[Header].ToString(), action,
+                http.Connection.RemoteIpAddress?.ToString(), http.RequestAborted);
+            if (result.IsFailure)
+            {
+                context.Result = ErrorMapping.ToProblem(http, result.Error!);
+                return;
+            }
+            await next();
+        }
+    }
+}

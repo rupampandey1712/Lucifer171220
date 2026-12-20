@@ -21,6 +21,7 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) :
 
     [HttpPost("register")]
     [AllowAnonymous]
+    [RequireHuman("register")]
     [EnableRateLimiting(RateLimitPolicies.AuthStrict)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -29,6 +30,7 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) :
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [RequireHuman("login")]
     [EnableRateLimiting(RateLimitPolicies.AuthStrict)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -77,6 +79,7 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) :
     /// <summary>Always 202 — whether or not the email exists (no account enumeration).</summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
+    [RequireHuman("forgot_password")]
     [EnableRateLimiting(RateLimitPolicies.AuthStrict)]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct)
     {
@@ -103,7 +106,10 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) :
         return Ok(result.Value.Response);
     }
 
-    internal CookieOptions CookieOptions(DateTimeOffset expires) => new()
+    private CookieOptions CookieOptions(DateTimeOffset expires) => RefreshCookieOptions(env, expires);
+
+    /// <summary>The refresh cookie: HttpOnly, SameSite=Strict, sent only to the auth endpoints.</summary>
+    internal static CookieOptions RefreshCookieOptions(IWebHostEnvironment env, DateTimeOffset expires) => new()
     {
         HttpOnly = true,
         Secure = !env.IsEnvironment("Testing"),
